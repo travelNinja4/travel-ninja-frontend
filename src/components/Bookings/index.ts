@@ -1,3 +1,3 @@
-import Bookings from './Bookings'
+import Bookings from './Bookings';
 
-export default Bookings
+export default Bookings;

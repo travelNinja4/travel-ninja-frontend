@@ -26,6 +26,27 @@ export function formatDate(isoDate: string): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/**
+ * `"2026-11-14"` -> `{ day: "14", month: "Nov" }`, for a calendar-style date
+ * badge. Returns `null` for anything that isn't a `YYYY-MM-DD` date.
+ */
+export function getDayAndMonth(isoDate: string): { day: string; month: string } | null {
+  const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+  if (!year || !day || !MONTHS[month - 1]) return null;
+  return { day: String(day), month: MONTHS[month - 1] };
+}
+
+/**
+ * Whole days from `today` (in the viewer's timezone) to a `YYYY-MM-DD` date:
+ * negative once it has passed, `0` on the day. `NaN` for an invalid date.
+ */
+export function daysUntil(isoDate: string, today = new Date()): number {
+  const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+  const target = Date.UTC(year, month - 1, day);
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((target - start) / 86_400_000);
+}
+
 /** `12500` -> `"₹12,500"`, `125000` -> `"₹1,25,000"` */
 export function formatCurrency(amount: number): string {
   return inrFormatter.format(amount);

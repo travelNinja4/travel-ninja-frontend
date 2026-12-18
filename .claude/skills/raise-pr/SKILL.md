@@ -1,10 +1,10 @@
 ---
-name: ship
+name: raise-pr
 description: Push the current work the way this repo expects — move it off develop/main onto a feature or bugfix branch, find or create its ClickUp ticket, run the checks, push, open a pull request into develop, then move the ticket to "in review" and comment the PR link on it. Use whenever the user asks to push, ship, raise an MR/PR, or "send this for review", and before any push while on develop or main.
 argument-hint: '[short description of the change]'
 ---
 
-# Ship
+# Raise PR
 
 Takes local work to an open pull request, following this repo's flow:
 `feature/*` or `bugfix/*` → PR into `develop` → (release) PR from `develop` into `main`.

@@ -1,0 +1,66 @@
+/**
+------------------------------------------------------
+styles specific to the BookingTourCardSkeleton component
+
+The layout and sizes come from BookingTourCard.module.scss;
+these only paint each line of blank text as a pulsing bar and
+set how wide it is.
+------------------------------------------------------
+**/
+
+.pulse,
+.bar,
+.band {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.bar {
+  border-radius: 4px;
+  // Only the middle of the line is painted, so stacked lines read as separate bars
+  background: linear-gradient(var(--color-surface-muted), var(--color-surface-muted)) center / 100%
+    70% no-repeat;
+  color: transparent;
+  pointer-events: none;
+}
+
+.band {
+  background-color: var(--color-surface-muted);
+}
+
+// Same box as the real date badge (a day over a month)
+.date {
+  height: 2.75rem;
+}
+
+.destination {
+  width: 60%;
+}
+
+.statLabel {
+  width: 60%;
+}
+
+.statValue {
+  width: 80%;
+}
+
+// The footer is already the muted colour, so draw the button's outline like the real one
+.action {
+  border-color: var(--color-border);
+  color: transparent;
+  pointer-events: none;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .bar,
+  .band {
+    animation: none;
+  }
+}
