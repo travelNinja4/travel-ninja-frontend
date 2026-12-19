@@ -91,6 +91,55 @@ export type Tour = {
   bookedSeats?: number;
 };
 
+/**
+ * A tour with its bookings summary, as the bookings screen shows it. The API
+ * doesn't send the summary yet; until it does, each value shows as "—".
+ */
+export type BookingTour = Tour & {
+  /** Bookings made for this departure */
+  bookingCount?: number;
+  /** Payments received so far, in rupees */
+  collected?: number;
+  /** Booking requests waiting for the agency to confirm */
+  pendingCount?: number;
+};
+
+/** A page of tours with their bookings summaries, for the bookings screen */
+export type BookingTourPage = Omit<TourPage, 'tours'> & { tours: BookingTour[] };
+
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
+
+/** One guest's booking on a tour, as returned by POST /bookings/search. */
+export type TourBooking = {
+  id: number;
+  /** Shown to guests, e.g. "TN-2026-1042" */
+  reference: string;
+  customerName: string;
+  tourTitle: string;
+  /** "YYYY-MM-DD" */
+  departureDate: string;
+  travelers: number;
+  /** Booking total in rupees */
+  amount: number;
+  status: BookingStatus;
+};
+
+export type TourBookingSearch = {
+  /** Matches the reference or guest name, case-insensitive */
+  search?: string;
+  status?: BookingStatus;
+};
+
+/** One page of a tour's bookings matching a TourBookingSearch, most recent first. */
+export type TourBookingPage = {
+  bookings: TourBooking[];
+  /** 1-based */
+  page: number;
+  /** Bookings matching the filters across all pages */
+  total: number;
+  pageCount: number;
+};
+
 /** One day of a saved tour's itinerary */
 export type TourItineraryDay = ItineraryDay & {
   id: number;

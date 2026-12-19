@@ -7,7 +7,7 @@ argument-hint: '[DD-MM-YYYY] [--no-docs | --docs-only]'
 # Release
 
 Opens the release PR `develop` → `main`, together with the business documentation for what's in it. Feature work
-reaches `develop` through the `ship` skill. This skill only promotes what is already merged into `develop`, and the
+reaches `develop` through the `raise-pr` skill. This skill only promotes what is already merged into `develop`, and the
 docs reach `develop` through their own PR. It never pushes to `develop` or `main`, never merges a PR, and never
 force-pushes.
 
@@ -32,7 +32,7 @@ force-pushes.
   broken link fails the build.
 - Screenshots: `pnpm docs:screenshots` (`scripts/docs-screenshots.mjs`) captures Storybook stories with Playwright.
   Storybook runs with `pnpm storybook --ci` on port 6006.
-- Branch and commit style are the same as in the `ship` skill: a short `feature/<kebab-case>` branch, and a lowercase
+- Branch and commit style are the same as in the `raise-pr` skill: a short `feature/<kebab-case>` branch, and a lowercase
   past-tense commit message.
 
 ## Steps

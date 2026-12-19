@@ -1,132 +1,111 @@
-// /**
-// ------------------------------------------------------
-// styles specific to the Bookings component
-// ------------------------------------------------------
-// **/
-
-// @import '../../styles/mixins';
-
-// .container {
-//   display: flex;
-//   flex-direction: column;
-//   padding: 1.5rem;
-// }
-
-// .card {
-//   position: relative;
-//   display: flex;
-//   flex: 1 1 auto;
-//   flex-direction: row;
-//   align-items: center;
-//   justify-content: center;
-//   min-width: 0;
-//   word-wrap: break-word;
-//   background-clip: border-box;
-//   border: 1px solid #dee2e6;
-//   border-radius: 0.25rem;
-//   background-color: #ffffff;
-//   margin-bottom: 1.5rem;
-//   padding: 1rem;
-//   row-gap: 1rem;
-//   column-gap: 1rem;
-
-//   .textCard {
-//     display: flex;
-//     // flex-direction: row;
-//   }
-
-//   .filterCard {
-//     display: flex;
-//     // flex-direction: row;
-//   }
-
-//   .statusDropdown {
-//     flex: 1 1 100%;
-//     width: 100%;
-//   }
-
-//   // 👉 Tablet adjustments
-//   @include respond-to(md) {
-//     flex-direction: row;
-//     .statusDropdown {
-//       flex: 0 0 auto;
-//       width: 25%;
-//     }
-//   }
-
-//   // 👉 Desktop adjustments
-//   @include respond-to(lg) {
-//     flex-direction: row;
-//     .statusDropdown {
-//       flex: 0 0 auto;
-//       width: 25%;
-//     }
-//   }
-// }
+@use '../../styles/mixins' as *;
 
 /**
 ------------------------------------------------------
 styles specific to the Bookings component
+
+  page
+    heading: title + description
+    content (BookingsContent)
+      toolbar: tour dropdown (full width on phones, 16rem from tablet)
+      tours grid (TourList, View bookings on each card)
+
+BookingsSkeleton reuses .content and .toolbar so the loading state has
+the same shape as the loaded page.
 ------------------------------------------------------
 **/
 
-@use '../../styles/mixins' as *;
-
-.container {
+.page {
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
+  gap: var(--space-6);
+  max-width: 120rem;
+  margin-inline: auto;
+
+  @include respond-to(tablet) {
+    gap: var(--space-8);
+  }
 }
 
-.card {
-  position: relative;
+.heading {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem;
-  background-color: #ffffff;
-  border: 1px solid #dee2e6;
-  border-radius: 0.25rem;
-  margin-bottom: 1.5rem;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text);
+}
 
-  .textCard {
-    width: 100%;
-    display: flex;
+.description {
+  color: var(--color-text-secondary);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  @include respond-to(tablet) {
+    gap: var(--space-6);
   }
+}
 
-  .filterCard {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    gap: 1rem;
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  @include respond-to(tablet) {
+    grid-template-columns: minmax(0, 16rem);
   }
+}
 
-  .statusDropdown {
-    flex: 1 1 calc(25% - 1rem);
-    min-width: 150px;
+.filter {
+  input {
+    font-size: 0.9375rem;
   }
+}
 
-  // 👉 Tablet adjustments
-  @include respond-to(md) {
-    .filterCard {
-      flex-wrap: nowrap;
-    }
+/* -----------------------------
+  BookingsSkeleton
+----------------------------- */
 
-    .statusDropdown {
-      flex: 0 0 auto;
-      width: 25%;
-    }
+.skeletonBlock {
+  border-radius: 8px;
+  background-color: var(--color-surface-muted);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+// Same height as the dropdown
+.skeletonField {
+  height: 2.5rem;
+}
+
+.skeletonPanel {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+}
+
+// Same columns as the TourList grid
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+
+  @include respond-to(tablet) {
+    gap: var(--space-6);
+    padding: var(--space-6);
   }
+}
 
-  // 👉 Desktop adjustments
-  @include respond-to(lg) {
-    .filterCard {
-      flex-wrap: nowrap;
-    }
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
 
-    .statusDropdown {
-      flex: 0 0 auto;
-      width: 25%;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBlock {
+    animation: none;
   }
 }

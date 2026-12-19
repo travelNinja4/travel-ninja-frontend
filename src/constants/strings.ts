@@ -1,5 +1,5 @@
 import type { NotificationType } from '@/providers/NotificationProvider';
-import type { TourStatus } from './types';
+import type { BookingStatus, TourStatus } from './types';
 
 export const STRINGS = {
   APP_NAME: 'TravelNinja',
@@ -241,6 +241,52 @@ export const TOURS = {
   NOT_AVAILABLE: '—',
 };
 
+export const BOOKINGS = {
+  PAGE_TITLE: 'Bookings',
+  PAGE_DESCRIPTION: 'Open a tour to see who’s coming and confirm new requests.',
+  ALL_TOURS: 'All tours',
+  TOUR_FILTER: 'Filter by tour',
+  LOADING: 'Loading tours',
+  BOOKINGS: 'Bookings',
+  SEATS: 'Seats',
+  COLLECTED: 'Collected',
+  TO_CONFIRM: 'to confirm',
+  VIEW_BOOKINGS: 'View bookings',
+  DEPARTED: 'departed',
+  DEPARTS_TODAY: 'departs today',
+  TOMORROW: 'tomorrow',
+  IN: 'in',
+  DAYS: 'days',
+  SEATS_FILLED: 'seats filled',
+  TOUR_PAGE_DESCRIPTION: 'Confirm requests, track payments, and open guest details.',
+  SEARCH_PLACEHOLDER: 'Search reference or guest...',
+  ALL_STATUSES: 'All statuses',
+  STATUS_FILTER: 'Filter by status',
+  LIST_LABEL: 'Bookings',
+  REFERENCE: 'Reference',
+  CUSTOMER: 'Customer',
+  TOUR: 'Tour',
+  DEPARTURE: 'Departure',
+  TRAVELERS: 'Travelers',
+  AMOUNT: 'Amount',
+  STATUS: 'Status',
+  ACTIONS: 'Actions',
+  ACTIONS_FOR: 'Actions for',
+  LOADING_BOOKINGS: 'Loading bookings',
+  EMPTY_TITLE: 'No bookings yet',
+  EMPTY_DESCRIPTION: 'Guests who book this tour will show up here.',
+  NO_MATCHES_TITLE: 'No bookings match your filters',
+  NO_MATCHES_DESCRIPTION: 'Try a different reference, guest name or status.',
+  PAGE_EMPTY_TITLE: 'No bookings on this page',
+  PAGE_EMPTY_DESCRIPTION: 'Go back to an earlier page to see the bookings.',
+  LOAD_BOOKINGS_ERROR_TITLE: 'We couldn’t load these bookings',
+  // Shown for a value the API hasn't sent
+  NOT_AVAILABLE: '—',
+  LOAD_ERROR_TITLE: 'We couldn’t load your tours',
+  LOAD_ERROR_DESCRIPTION: 'Check your connection and try again.',
+  TRY_AGAIN: 'Try again',
+};
+
 export const CUSTOMERS = {
   PAGE_TITLE: 'Customers',
   PAGE_DESCRIPTION: 'Guests who have booked',
@@ -440,6 +486,13 @@ export const TOUR_STATUS_LABEL: Record<TourStatus, string> = {
   draft: 'Draft',
   published: 'Published',
   archived: 'Archived',
+};
+
+export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
 };
 
 /**

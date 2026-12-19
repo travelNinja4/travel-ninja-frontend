@@ -31,8 +31,8 @@ import styles from './TourList.module.scss';
 /**
  * Define the props available for the TourList component.
  */
-interface TourListProps {
-  tours: Tour[];
+interface TourListProps<T extends Tour> {
+  tours: T[];
 
   /**
    * All tours matching the current filters, when `tours` is only one page of them.
@@ -64,6 +64,13 @@ interface TourListProps {
   onDelete?: (tour: Tour) => void;
 
   /**
+   * Renders each tour in place of a TourCard, e.g. the bookings screen's
+   * BookingTourCard. `onDuplicate`, `onDelete` and `preloadCount` only apply
+   * to the default TourCard.
+   */
+  renderCard?: (tour: T) => ReactNode;
+
+  /**
    * Heading of the empty state, e.g. a "no matches" message while filters are applied.
    *
    * @default "No tours yet"
@@ -83,28 +90,33 @@ interface TourListProps {
   pagination?: ReactNode;
 }
 
-export default function TourList({
+export default function TourList<T extends Tour>({
   tours,
   total = tours.length,
   preloadCount = 4,
   onDuplicate,
   onDelete,
+  renderCard,
   emptyTitle = TOURS.EMPTY_TITLE,
   emptyDescription = TOURS.EMPTY_DESCRIPTION,
   pagination,
-}: TourListProps) {
+}: TourListProps<T>) {
   return (
     <section data-testid="TourListTest" aria-label={TOURS.LIST_LABEL} className={styles.panel}>
       {tours.length > 0 ? (
         <ul className={styles.grid}>
           {tours.map((tour, index) => (
             <li key={tour.id}>
-              <TourCard
-                tour={tour}
-                preload={index < preloadCount}
-                onDuplicate={onDuplicate}
-                onDelete={onDelete}
-              />
+              {renderCard ? (
+                renderCard(tour)
+              ) : (
+                <TourCard
+                  tour={tour}
+                  preload={index < preloadCount}
+                  onDuplicate={onDuplicate}
+                  onDelete={onDelete}
+                />
+              )}
             </li>
           ))}
         </ul>
