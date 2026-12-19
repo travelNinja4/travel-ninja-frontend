@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'i.pravatar.cc',
       },
+      {
+        // Tour photos are stored in the public `tour-media` bucket on Neon Object Storage
+        // (https://<bucket-host>/tour-media/tours/<id>/<file>.jpg).
+        protocol: 'https',
+        hostname: 'br-aged-bread-b5h63qip.storage.c-7.us-east-2.aws.neon.tech',
+        pathname: '/tour-media/**',
+      },
     ],
   },
   typescript: {
