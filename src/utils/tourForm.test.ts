@@ -1,6 +1,8 @@
 import { MOCK_TOUR_DETAILS } from '@/components/TourForm/TourForm.mocks';
 import type { TourFormValues } from '@/constants/types';
 import {
+  hasPhotoChanges,
+  toPhotoChanges,
   toTourFormValues,
   toTourPayload,
   toTourUpdatePayload,
@@ -212,5 +214,51 @@ describe('toTourUpdatePayload', () => {
     expect(toTourUpdatePayload({ ...saved, gallery: [], coverImage: null }, tour, guides)).toEqual(
       {},
     );
+  });
+});
+
+describe('toPhotoChanges', () => {
+  const file = (name: string) => new File(['x'], name, { type: 'image/jpeg' });
+  const [first, second] = MOCK_TOUR_DETAILS.gallery;
+  const saved = toTourFormValues(MOCK_TOUR_DETAILS, guides);
+
+  it('has nothing to do for an untouched form', () => {
+    const changes = toPhotoChanges(saved, MOCK_TOUR_DETAILS);
+    expect(changes).toEqual({ cover: null, gallery: [], removed: [] });
+    expect(hasPhotoChanges(changes)).toBe(false);
+  });
+
+  it('uploads new photos in form order and removes the ones taken out', () => {
+    const cover = file('cover.jpg');
+    const a = file('a.jpg');
+    const b = file('b.jpg');
+    const changes = toPhotoChanges(
+      { coverImage: cover, gallery: [a, { id: first.id, url: first.url }, b] },
+      MOCK_TOUR_DETAILS,
+    );
+    expect(changes).toEqual({ cover, gallery: [a, b], removed: [second.id] });
+    expect(hasPhotoChanges(changes)).toBe(true);
+  });
+
+  it('uploads everything for a new tour', () => {
+    const cover = file('cover.jpg');
+    const a = file('a.jpg');
+    expect(toPhotoChanges({ coverImage: cover, gallery: [a] })).toEqual({
+      cover,
+      gallery: [a],
+      removed: [],
+    });
+  });
+
+  it('deletes a removed cover only when the API listed it with an id', () => {
+    const coverPhoto = { ...first, id: 99, kind: 'cover' as const };
+    const withCover = { ...MOCK_TOUR_DETAILS, gallery: [...MOCK_TOUR_DETAILS.gallery, coverPhoto] };
+    const values = { coverImage: null, gallery: saved.gallery };
+
+    expect(toPhotoChanges(values, withCover).removed).toEqual([99]);
+    // Kept cover: left alone
+    expect(toPhotoChanges(saved, withCover).removed).toEqual([]);
+    // No id to delete it by
+    expect(toPhotoChanges(values, MOCK_TOUR_DETAILS).removed).toEqual([]);
   });
 });

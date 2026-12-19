@@ -6,7 +6,8 @@
  *   Active sessions  the devices signed in to the account; every one but the
  *                    current device can be revoked
  *
- * UI only for now: the form doesn't submit and Revoke only calls `onRevoke`.
+ * The password form validates with `changePasswordSchema`, then calls `changePasswordAction`
+ * (which signs out every other device). Revoke only calls `onRevoke` for now.
  * The sessions table scrolls sideways inside its card if it ever runs out of room.
  *
  * @example
@@ -20,9 +21,14 @@
  */
 'use client';
 
-import { FormEvent, ReactNode, useId } from 'react';
-import { SECURITY_SETTINGS } from '@/constants/strings';
+import { ReactNode, useId, useTransition } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { changePasswordAction } from '@/actions/auth';
+import { NOTIFICATION_TYPES, SECURITY_SETTINGS, STRINGS } from '@/constants/strings';
 import type { ActiveSession } from '@/constants/types';
+import { useNotification } from '@/providers/NotificationProvider';
+import { changePasswordSchema, type ChangePasswordFormValues } from './ChangePasswordSchema';
 import Typography from '../Typography';
 import InputField from '../InputField';
 import Button from '../Button';
@@ -57,11 +63,38 @@ function SettingsCard({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-// No submit handler yet: stop the browser reloading the page
-const preventSubmit = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
-
 export default function SecuritySettings({ sessions, onRevoke }: SecuritySettingsProps) {
   const changePasswordId = useId();
+  const [isPending, startTransition] = useTransition();
+  const { showNotification } = useNotification();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ChangePasswordFormValues>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
+  });
+
+  const onSubmit = (values: ChangePasswordFormValues) => {
+    startTransition(async () => {
+      const result = await changePasswordAction(values);
+      if (!result.success) {
+        result.errors.forEach((message) => {
+          showNotification(STRINGS.ERROR, message, NOTIFICATION_TYPES.ERROR);
+        });
+        return;
+      }
+      reset();
+      showNotification(
+        STRINGS.SUCCESS,
+        SECURITY_SETTINGS.PASSWORD_UPDATED,
+        NOTIFICATION_TYPES.SUCCESS,
+      );
+    });
+  };
 
   return (
     <div data-testid="SecuritySettingsTest" className={styles.container}>
@@ -69,35 +102,42 @@ export default function SecuritySettings({ sessions, onRevoke }: SecuritySetting
         <form
           noValidate
           aria-labelledby={changePasswordId}
+          aria-busy={isPending}
           className={styles.passwordForm}
-          onSubmit={preventSubmit}
+          onSubmit={handleSubmit(onSubmit)}
         >
           <Typography variant="title-sm" tag="h3" id={changePasswordId} className={styles.subtitle}>
             {SECURITY_SETTINGS.CHANGE_PASSWORD}
           </Typography>
 
           <InputField
+            {...register('currentPassword')}
             type="password"
-            name="currentPassword"
             label={SECURITY_SETTINGS.CURRENT_PASSWORD}
             autoComplete="current-password"
+            error={errors.currentPassword?.message}
+            disabled={isPending}
             className={styles.fullWidth}
           />
           <InputField
+            {...register('newPassword')}
             type="password"
-            name="newPassword"
             label={SECURITY_SETTINGS.NEW_PASSWORD}
             autoComplete="new-password"
+            error={errors.newPassword?.message}
+            disabled={isPending}
           />
           <InputField
+            {...register('confirmPassword')}
             type="password"
-            name="confirmPassword"
             label={SECURITY_SETTINGS.CONFIRM_PASSWORD}
             autoComplete="new-password"
+            error={errors.confirmPassword?.message}
+            disabled={isPending}
           />
 
           <div className={styles.fullWidth}>
-            <Button type="submit" className={styles.submit}>
+            <Button type="submit" className={styles.submit} disabled={isPending}>
               {SECURITY_SETTINGS.UPDATE_PASSWORD}
             </Button>
           </div>

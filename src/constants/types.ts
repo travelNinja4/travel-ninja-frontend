@@ -56,6 +56,11 @@ export type resetPassword = {
   confirmPassword: string;
 };
 
+/** Body of POST /auth/change-password (Settings → Security) */
+export type ChangePasswordPayload = resetPassword & {
+  currentPassword: string;
+};
+
 /**
  * Contact details of a user who still has to verify an OTP (after register or login).
  * Kept server-side in an httpOnly cookie, never in client state.
@@ -157,7 +162,7 @@ export type TourPhoto = {
   createdAt: string;
 };
 
-/** A single tour as returned by GET /tours/{id}, with everything the tour form edits */
+/** A single tour as returned by GET /agency/tours/{id}, with everything the tour form edits */
 export type TourDetails = Tour & {
   userId: number;
   description: string;
@@ -295,7 +300,7 @@ export type UpdateAgencyProfilePayload = {
   pincode: string;
 };
 
-/** Body of POST /tours/create-tour. Optional text fields are left out when empty. */
+/** Body of POST /agency/tours/create-tour. Optional text fields are left out when empty. */
 export type CreateTourPayload = {
   title: string;
   destination: string;
@@ -318,13 +323,13 @@ export type CreateTourPayload = {
   itinerary: (ItineraryDay & { day: number })[];
 };
 
-/** Body of PATCH /tours/{id}: only the fields that change. `itinerary` replaces every day. */
+/** Body of PATCH /agency/tours/{id}: only the fields that change. `itinerary` replaces every day. */
 export type UpdateTourPayload = Partial<CreateTourPayload>;
 
 /** Statuses the tours API can filter by */
 export type TourStatusFilter = TourStatus;
 
-/** Lookup lists POST /meta/options can return */
+/** Lookup lists POST /agency/meta/options can return */
 export type MetaOptionKey = 'tour_status' | 'tour_category';
 
 /** One active lookup value, e.g. `{ id: 6, value: 'Beach', label: 'Beach' }` */
@@ -335,13 +340,13 @@ export type MetaOption<T extends string = string> = {
   label: string;
 };
 
-/** Response of POST /meta/options. Keys that weren't requested come back empty. */
+/** Response of POST /agency/meta/options. Keys that weren't requested come back empty. */
 export type MetaOptions = {
   tour_status: MetaOption<TourStatus>[];
   tour_category: MetaOption[];
 };
 
-/** Filters of the tours screen, sent to POST /tours/search */
+/** Filters of the tours screen, sent to POST /agency/tours/search */
 export type TourSearch = {
   /** Matches title or destination, case-insensitive */
   search?: string;
@@ -369,7 +374,7 @@ export type CustomerTrip = {
   tripDate: string;
 };
 
-/** A guest who has booked one of the agency's tours, as returned by POST /customers/search. */
+/** A guest who has booked one of the agency's tours, as returned by POST /agency/customers/search. */
 export type Customer = {
   id: number;
   fullName: string;
@@ -385,11 +390,11 @@ export type Customer = {
   lastTrip: CustomerTrip;
 };
 
-/** Filters of the customers screen, sent to POST /customers/search */
+/** Filters of the customers screen, sent to POST /agency/customers/search */
 export type CustomerSearch = {
   /** Matches name, email or city, case-insensitive */
   search?: string;
-  /** Exact city from GET /customers/cities, case-insensitive */
+  /** Exact city from GET /agency/customers/cities, case-insensitive */
   city?: string;
 };
 

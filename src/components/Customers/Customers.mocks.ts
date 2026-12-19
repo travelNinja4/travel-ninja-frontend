@@ -1,6 +1,6 @@
 import type { Customer } from '@/constants/types';
 
-/** Customers for stories and tests, shaped like the POST /customers/search response. */
+/** Customers for stories and tests, shaped like the POST /agency/customers/search response. */
 export const MOCK_CUSTOMERS: Customer[] = [
   {
     id: 12,
@@ -74,5 +74,5 @@ export const MOCK_CUSTOMERS: Customer[] = [
   },
 ];
 
-/** Cities for the city filter, shaped like the GET /customers/cities response. */
+/** Cities for the city filter, shaped like the GET /agency/customers/cities response. */
 export const MOCK_CITIES = ['Ahmedabad', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai'];

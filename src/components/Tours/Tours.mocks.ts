@@ -1,6 +1,6 @@
 import type { MetaOptions } from '@/constants/types';
 
-/** Filter options for stories and tests, shaped like the POST /meta/options response. */
+/** Filter options for stories and tests, shaped like the POST /agency/meta/options response. */
 export const MOCK_FILTER_OPTIONS: MetaOptions = {
   tour_status: [
     { id: 1, value: 'draft', label: 'Draft' },

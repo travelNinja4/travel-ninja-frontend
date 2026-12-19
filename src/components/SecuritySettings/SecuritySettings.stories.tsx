@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
 import SecuritySettings from './SecuritySettings';
+import { NotificationProvider } from '@/providers/NotificationProvider';
 import { MOCK_SESSIONS } from './SecuritySettings.mocks';
 
 const meta = {
@@ -9,6 +10,14 @@ const meta = {
   parameters: {
     layout: 'padded',
   },
+  // The password form shows a toast once it's saved
+  decorators: [
+    (Story) => (
+      <NotificationProvider>
+        <Story />
+      </NotificationProvider>
+    ),
+  ],
   tags: ['autodocs'],
   args: {
     sessions: MOCK_SESSIONS,

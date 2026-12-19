@@ -1,5 +1,5 @@
 /**
- * Server-only calls to the backend /customers endpoints, fetched in Server Components and passed
+ * Server-only calls to the backend /agency/customers endpoints, fetched in Server Components and passed
  * down as props. The access token cookie is forwarded by the http client.
  */
 
@@ -36,7 +36,7 @@ export const customerService = {
   }: SearchCustomersParams): Promise<CustomerPage> {
     // Unset filters are left out of the body (JSON.stringify drops undefined)
     const res = await http.post<{ data: { customers: Customer[]; total: number } }>(
-      '/customers/search',
+      '/agency/customers/search',
       {
         search: search || undefined,
         city: city || undefined,
@@ -60,7 +60,7 @@ export const customerService = {
    * so each session gets its own entry.
    */
   async getCities(): Promise<string[]> {
-    const res = await http.get<{ data: string[] }>('/customers/cities', {
+    const res = await http.get<{ data: string[] }>('/agency/customers/cities', {
       cache: 'force-cache',
       next: { revalidate: FIVE_MINUTES, tags: [CUSTOMER_CITIES_TAG] },
     });
