@@ -45,7 +45,7 @@ export const commonService = {
   async getMetaOptions(keys: MetaOptionKey[]): Promise<MetaOptions> {
     // Sorted so the same keys in any order share one cache entry
     const res = await http.post<{ data: Partial<MetaOptions> }>(
-      '/meta/options',
+      '/agency/meta/options',
       { keys: [...new Set(keys)].sort() },
       { cache: 'force-cache', next: { revalidate: ONE_HOUR, tags: [META_OPTIONS_TAG] } },
     );

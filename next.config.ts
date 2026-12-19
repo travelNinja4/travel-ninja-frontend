@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentUpgrade: 'security',
+    serverActions: {
+      // Tour photos are uploaded through a Server Action, one per request, up to 5 MB each
+      // (MAX_IMAGE_BYTES). The default limit is 1 MB; the extra room covers the multipart overhead.
+      bodySizeLimit: '6mb',
+    },
   },
 };
 

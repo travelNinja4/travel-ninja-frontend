@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { NOTIFICATION_TYPES, ROUTES, STRINGS, TOUR_FORM } from '@/constants/strings';
+import { COVER_GALLERY, NOTIFICATION_TYPES, ROUTES, STRINGS, TOUR_FORM } from '@/constants/strings';
 import type { TourFormProps } from '@/components/TourForm/TourForm';
 import { MOCK_TOUR_DETAILS } from '@/components/TourForm/TourForm.mocks';
 import type { TourFormValues } from '@/constants/types';
@@ -9,6 +9,7 @@ import EditTourForm from './EditTourForm';
 const push = vi.fn();
 const showNotification = vi.fn();
 const updateTourAction = vi.fn();
+const saveTourPhotos = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/providers/NotificationProvider', () => ({
@@ -16,6 +17,9 @@ vi.mock('@/providers/NotificationProvider', () => ({
 }));
 vi.mock('@/actions/tours', () => ({
   updateTourAction: (...args: unknown[]) => updateTourAction(...args),
+}));
+vi.mock('../../saveTourPhotos', () => ({
+  saveTourPhotos: (...args: unknown[]) => saveTourPhotos(...args),
 }));
 
 const tour = { ...MOCK_TOUR_DETAILS, status: 'draft' as const };
@@ -38,6 +42,45 @@ describe('EditTourForm', () => {
     vi.clearAllMocks();
     values = saved;
     updateTourAction.mockResolvedValue({ success: true, data: undefined });
+    saveTourPhotos.mockResolvedValue([]);
+  });
+
+  it('saves photo-only changes without updating the fields', async () => {
+    const photo = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+    const [kept] = saved.gallery;
+    values = { ...saved, gallery: [kept, photo] };
+    setup();
+    update();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(ROUTES.TOURS));
+    expect(updateTourAction).not.toHaveBeenCalled();
+    const removed = tour.gallery
+      .map(({ id }) => id)
+      .filter((id) => id !== (kept as { id: number }).id);
+    expect(saveTourPhotos).toHaveBeenCalledWith(tour.id, {
+      cover: null,
+      gallery: [photo],
+      removed,
+    });
+    expect(showNotification).toHaveBeenCalledWith(
+      TOUR_FORM.UPDATED,
+      tour.title,
+      NOTIFICATION_TYPES.SUCCESS,
+    );
+  });
+
+  it('warns when photos fail but the fields saved', async () => {
+    values = { ...saved, title: 'New title', gallery: [] };
+    saveTourPhotos.mockResolvedValue([COVER_GALLERY.DELETE_FAILED]);
+    setup();
+    update();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(ROUTES.TOURS));
+    expect(showNotification).toHaveBeenCalledWith(
+      COVER_GALLERY.PHOTOS_FAILED,
+      COVER_GALLERY.DELETE_FAILED,
+      NOTIFICATION_TYPES.WARNING,
+    );
   });
 
   it('sends only the changed fields and goes back to the tours list', async () => {
@@ -63,6 +106,7 @@ describe('EditTourForm', () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(ROUTES.TOURS));
     expect(updateTourAction).not.toHaveBeenCalled();
+    expect(saveTourPhotos).not.toHaveBeenCalled();
     expect(showNotification).toHaveBeenCalledWith(
       TOUR_FORM.NO_CHANGES,
       tour.title,

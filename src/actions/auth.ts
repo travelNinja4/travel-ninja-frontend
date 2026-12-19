@@ -17,6 +17,7 @@ import {
 import { AUTH_COOKIES, ROUTES, STRINGS } from '@/constants/strings';
 import {
   ActionResult,
+  ChangePasswordPayload,
   forgotPassword,
   Login,
   OtpType,
@@ -109,6 +110,15 @@ export async function resetPasswordAction(
 ): Promise<ActionResult> {
   try {
     await authService.resetPassword({ token, ...data });
+    return ok();
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function changePasswordAction(data: ChangePasswordPayload): Promise<ActionResult> {
+  try {
+    await authService.changePassword(data);
     return ok();
   } catch (err) {
     return fail(err);

@@ -369,6 +369,10 @@ export const COVER_GALLERY = {
   INVALID_TYPE: 'Use a JPG, PNG or WebP image',
   TOO_LARGE: 'Images must be 5 MB or smaller',
   GALLERY_FULL: 'The gallery holds up to 10 photos',
+  UPLOAD_FAILED: 'We couldn’t upload this photo',
+  DELETE_FAILED: 'We couldn’t remove this photo',
+  /** Notification title when the tour saved but some photos didn't */
+  PHOTOS_FAILED: 'Tour saved, but some photos weren’t',
 };
 
 export const TOUR_POLICIES = {
@@ -523,6 +527,7 @@ export const SECURITY_SETTINGS = {
   NEW_PASSWORD: 'New password',
   CONFIRM_PASSWORD: 'Confirm',
   UPDATE_PASSWORD: 'Update password',
+  PASSWORD_UPDATED: 'Password updated. Your other devices have been signed out.',
   SESSIONS_TITLE: 'Active sessions',
   DEVICE: 'Device',
   LOCATION: 'Location',
