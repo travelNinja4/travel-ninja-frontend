@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import {
+  COVER_GALLERY,
   ITINERARY,
   SCHEDULE_PRICING,
   TOUR_BASICS,
@@ -13,6 +14,15 @@ import { MOCK_TOUR_DETAILS } from './TourForm.mocks';
 describe('TourForm', () => {
   const categories: MetaOption[] = [{ id: 6, value: 'Beach', label: 'Beach' }];
   const guides = [{ value: 'arjun', label: 'Arjun Mehta' }];
+
+  // jsdom has no object URLs, which the photo previews use
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  const cover = new File(['cover'], 'cover.jpg', { type: 'image/jpeg' });
+  const photo = new File(['photo'], 'beach.jpg', { type: 'image/jpeg' });
 
   const setup = (tour?: TourDetails) => {
     const onSave = vi.fn();
@@ -49,6 +59,8 @@ describe('TourForm', () => {
     change(ITINERARY.TITLE, ITINERARY.LOCATION, 'Panaji');
     change(ITINERARY.TITLE, ITINERARY.DESCRIPTION, 'Check in and sunset walk');
     change(TOUR_POLICIES.TITLE, TOUR_POLICIES.INCLUSIONS, 'Breakfast');
+    fireEvent.change(screen.getByTestId('CoverImageInput'), { target: { files: [cover] } });
+    fireEvent.change(screen.getByTestId('GalleryInput'), { target: { files: [photo] } });
   };
 
   it('renders the header, actions and every card', () => {
@@ -83,8 +95,8 @@ describe('TourForm', () => {
         destination: 'Goa',
         categoryId: '6',
         description: '',
-        coverImage: null,
-        gallery: [],
+        coverImage: cover,
+        gallery: [photo],
         durationDays: 3,
         departureDate: '2026-11-20',
         returnDate: '2026-11-22',
@@ -119,6 +131,19 @@ describe('TourForm', () => {
     expect(screen.getByText('Enter a price per person')).toBeInTheDocument();
     expect(screen.getByText('Pick a guide')).toBeInTheDocument();
     expect(screen.getByText('Enter a title for the day')).toBeInTheDocument();
+    expect(screen.getByText(COVER_GALLERY.COVER_REQUIRED)).toBeInTheDocument();
+    expect(screen.getByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('does not save a draft without a cover and a gallery photo', async () => {
+    const { onSave } = setup();
+    fillValidTour();
+    fireEvent.click(screen.getByRole('button', { name: COVER_GALLERY.REMOVE }));
+    fireEvent.click(screen.getByRole('button', { name: `${COVER_GALLERY.REMOVE_PHOTO} 1` }));
+    fireEvent.click(screen.getByRole('button', { name: TOUR_FORM.SAVE_DRAFT }));
+    expect(await screen.findByText(COVER_GALLERY.COVER_REQUIRED)).toBeInTheDocument();
+    expect(screen.getByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -165,6 +190,14 @@ describe('TourForm', () => {
         }),
         'draft',
       );
+    });
+
+    it('does not update a saved tour that has no photos until they are added', async () => {
+      const { onSave } = setup({ ...MOCK_TOUR_DETAILS, coverImageUrl: null, gallery: [] });
+      fireEvent.click(screen.getByRole('button', { name: TOUR_FORM.UPDATE }));
+      expect(await screen.findByText(COVER_GALLERY.COVER_REQUIRED)).toBeInTheDocument();
+      expect(screen.getByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
     });
   });
 });

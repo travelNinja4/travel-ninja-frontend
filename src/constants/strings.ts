@@ -241,6 +241,40 @@ export const TOURS = {
   NOT_AVAILABLE: '—',
 };
 
+/** The read-only tour details screen */
+export const TOUR_VIEW = {
+  LOADING: 'Loading tour',
+  EDIT: 'Edit tour',
+  VIEW_BOOKINGS: 'View bookings',
+  COVER: 'Cover image',
+  ABOUT: 'About this tour',
+  NO_DESCRIPTION: 'No description added.',
+  ITINERARY: 'Itinerary',
+  NO_ITINERARY: 'No itinerary days added.',
+  DAY: 'Day',
+  INCLUSIONS_TITLE: 'Inclusions & policy',
+  INCLUDED: 'Included',
+  EXCLUDED: 'Not included',
+  NOTHING_LISTED: 'Nothing listed.',
+  CANCELLATION: 'Cancellation policy',
+  NO_CANCELLATION: 'No cancellation policy added.',
+  GALLERY: 'Gallery',
+  NO_PHOTOS: 'No gallery photos yet.',
+  PHOTO: 'Gallery photo',
+  OPEN_PHOTO: 'Open gallery photo',
+  SUMMARY: 'Schedule & pricing',
+  DEPARTURE: 'Departure',
+  RETURN: 'Return',
+  DURATION: 'Duration',
+  PRICE: 'Price per guest',
+  CAPACITY: 'Seats',
+  BOOKED: 'Booked',
+  GUIDE: 'Guide',
+  CATEGORY: 'Category',
+  LAST_UPDATED: 'Last updated',
+  NOT_AVAILABLE: '—',
+};
+
 export const BOOKINGS = {
   PAGE_TITLE: 'Bookings',
   PAGE_DESCRIPTION: 'Open a tour to see who’s coming and confirm new requests.',
@@ -369,6 +403,8 @@ export const COVER_GALLERY = {
   INVALID_TYPE: 'Use a JPG, PNG or WebP image',
   TOO_LARGE: 'Images must be 5 MB or smaller',
   GALLERY_FULL: 'The gallery holds up to 10 photos',
+  COVER_REQUIRED: 'Add a cover image',
+  GALLERY_REQUIRED: 'Add at least one gallery photo',
   UPLOAD_FAILED: 'We couldn’t upload this photo',
   DELETE_FAILED: 'We couldn’t remove this photo',
   /** Notification title when the tour saved but some photos didn't */

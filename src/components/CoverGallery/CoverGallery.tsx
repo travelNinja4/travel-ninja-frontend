@@ -8,7 +8,8 @@
  * The gallery shows a thumbnail per photo, each with a remove button, and an
  * "Add photo" tile that takes several files at once (or a drop) until it's full.
  * Files of the wrong type or over 5 MB are turned away with a message straight
- * away, so only usable images reach the form.
+ * away, so only usable images reach the form. Both are required: the form
+ * won't submit without a cover and at least one gallery photo.
  *
  * Render the card inside a react-hook-form `FormProvider`; the files live in
  * the parent form's `coverImage` and `gallery` fields (see `coverGallerySchema`).
@@ -239,6 +240,9 @@ export default function CoverGallery({ disabled = false, className }: CoverGalle
         <div className={styles.group}>
           <Typography variant="label" tag="h3" id={coverLabelId} className={styles.label}>
             {COVER_GALLERY.COVER}
+            <span className={styles.required} aria-hidden="true">
+              *
+            </span>
           </Typography>
 
           <input
@@ -313,6 +317,9 @@ export default function CoverGallery({ disabled = false, className }: CoverGalle
           <div className={styles.labelRow}>
             <Typography variant="label" tag="h3" id={galleryLabelId} className={styles.label}>
               {COVER_GALLERY.GALLERY}
+              <span className={styles.required} aria-hidden="true">
+                *
+              </span>
             </Typography>
             <Typography variant="caption" className={styles.message}>
               {photos.length} / {MAX_GALLERY_PHOTOS}
@@ -346,6 +353,7 @@ export default function CoverGallery({ disabled = false, className }: CoverGalle
                   type="button"
                   className={clsx(styles.dropzone, styles.addPhoto, {
                     [styles.dragging]: galleryDrop.isDragging,
+                    [styles.invalid]: !!galleryError,
                   })}
                   aria-describedby={galleryMessageId}
                   disabled={disabled}

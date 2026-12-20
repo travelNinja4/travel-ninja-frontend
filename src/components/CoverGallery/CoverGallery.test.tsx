@@ -57,6 +57,10 @@ describe('CoverGallery', () => {
     return { submit };
   };
 
+  // Saved images, so a test can fill whichever field it isn't about and the form still submits
+  const savedCover = { url: 'https://cdn.example.com/cover.jpg' };
+  const savedPhoto = { id: 7, url: 'https://cdn.example.com/day-1.jpg' };
+
   const pickCover = (...files: File[]) =>
     fireEvent.change(screen.getByTestId('CoverImageInput'), { target: { files } });
   const addPhotos = (...files: File[]) =>
@@ -71,7 +75,7 @@ describe('CoverGallery', () => {
   });
 
   it('previews a picked cover and submits it', async () => {
-    const { submit } = setup();
+    const { submit } = setup({}, { coverImage: null, gallery: [savedPhoto] });
     const cover = image('cover.jpg');
     pickCover(cover);
     expect(await screen.findByAltText(COVER_GALLERY.COVER_PREVIEW)).toHaveAttribute(
@@ -90,12 +94,45 @@ describe('CoverGallery', () => {
   });
 
   it('removes the cover and releases its preview', async () => {
-    const { submit } = setup();
+    setup();
     pickCover(image());
     fireEvent.click(await screen.findByRole('button', { name: COVER_GALLERY.REMOVE }));
     expect(screen.getByRole('button', { name: COVER_GALLERY.COVER })).toBeInTheDocument();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-0');
-    expect(await submit()).toMatchObject({ coverImage: null });
+  });
+
+  it('requires a cover and at least one gallery photo', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Form onSubmit={onSubmit}>
+        <CoverGallery />
+      </Form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(COVER_GALLERY.COVER_REQUIRED)).toBeInTheDocument();
+    expect(screen.getByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // The errors clear as the images are added
+    pickCover(image('cover.jpg'));
+    addPhotos(image('a.jpg'));
+    await waitFor(() =>
+      expect(screen.queryByText(COVER_GALLERY.COVER_REQUIRED)).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText(COVER_GALLERY.GALLERY_REQUIRED)).not.toBeInTheDocument();
+  });
+
+  it('won’t submit once the last gallery photo is removed', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Form onSubmit={onSubmit} defaultValues={{ coverImage: savedCover, gallery: [savedPhoto] }}>
+        <CoverGallery />
+      </Form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: `${COVER_GALLERY.REMOVE_PHOTO} 1` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('turns away a cover of the wrong type or size', () => {
@@ -108,7 +145,7 @@ describe('CoverGallery', () => {
   });
 
   it('adds several photos at once, keeps the usable ones and submits them in order', async () => {
-    const { submit } = setup();
+    const { submit } = setup({}, { coverImage: savedCover, gallery: [] });
     const first = image('a.jpg');
     const second = image('b.png', 'image/png');
     addPhotos(first, image('c.gif', 'image/gif'), second);
@@ -118,7 +155,7 @@ describe('CoverGallery', () => {
   });
 
   it('removes a photo', async () => {
-    const { submit } = setup();
+    const { submit } = setup({}, { coverImage: savedCover, gallery: [] });
     const kept = image('b.jpg');
     addPhotos(image('a.jpg'), kept);
     fireEvent.click(screen.getByRole('button', { name: `${COVER_GALLERY.REMOVE_PHOTO} 1` }));
@@ -136,8 +173,8 @@ describe('CoverGallery', () => {
   });
 
   it('shows the tour’s saved images from their URLs and keeps them on submit', async () => {
-    const cover = { url: 'https://cdn.example.com/cover.jpg' };
-    const saved = { id: 7, url: 'https://cdn.example.com/day-1.jpg' };
+    const cover = savedCover;
+    const saved = savedPhoto;
     const { submit } = setup({}, { coverImage: cover, gallery: [saved] });
     expect(screen.getByAltText(COVER_GALLERY.COVER_PREVIEW)).toHaveAttribute('src', cover.url);
     expect(screen.getByAltText(`${COVER_GALLERY.PHOTO} 1`)).toHaveAttribute('src', saved.url);
