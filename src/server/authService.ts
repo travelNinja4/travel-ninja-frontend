@@ -5,7 +5,13 @@
 
 import 'server-only';
 import { http } from './http';
-import { forgotPassword, Login, RegisterPayload, resetPassword } from '@/constants/types';
+import {
+  ChangePasswordPayload,
+  forgotPassword,
+  Login,
+  RegisterPayload,
+  resetPassword,
+} from '@/constants/types';
 
 // Calls that create or change the session persist the backend's Set-Cookie headers on our domain
 const withCookies = { persistCookies: true };
@@ -36,10 +42,15 @@ export const authService = {
   },
 
   login(data: Login) {
-    return http.post('/auth/login', data, withCookies);
+    return http.post('/auth/login/', data, withCookies);
   },
 
   logout() {
     return http.post('/auth/logout', {}, withCookies);
+  },
+
+  // Signs out every other session; this one stays signed in
+  changePassword(data: ChangePasswordPayload) {
+    return http.post('/auth/change-password', data);
   },
 };

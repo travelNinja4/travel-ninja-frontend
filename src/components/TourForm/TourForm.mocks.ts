@@ -10,7 +10,7 @@ const photo = (id: number, sortOrder: number): TourDetails['gallery'][number] =>
   createdAt: '2026-10-01T09:00:00Z',
 });
 
-/** A saved tour shaped like the GET /tours/{id} response, for stories and tests. */
+/** A saved tour shaped like the GET /agency/tours/{id} response, for stories and tests. */
 export const MOCK_TOUR_DETAILS: TourDetails = {
   ...MOCK_TOURS[0],
   userId: 1,

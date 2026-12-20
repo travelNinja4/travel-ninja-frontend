@@ -53,7 +53,7 @@ interface ToursContentProps {
   toursPromise: Promise<TourPage>;
 
   /**
-   * Options for the status and category filters, from POST /meta/options.
+   * Options for the status and category filters, from POST /agency/meta/options.
    */
   filterOptionsPromise: Promise<MetaOptions>;
 

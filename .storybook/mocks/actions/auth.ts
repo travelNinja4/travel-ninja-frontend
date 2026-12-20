@@ -16,4 +16,5 @@ export const verifyOtpAction = fn(ok).mockName('verifyOtpAction');
 export const loginAction = fn(ok).mockName('loginAction');
 export const forgotPasswordAction = fn(ok).mockName('forgotPasswordAction');
 export const resetPasswordAction = fn(ok).mockName('resetPasswordAction');
+export const changePasswordAction = fn(ok).mockName('changePasswordAction');
 export const logoutAction = fn(async () => {}).mockName('logoutAction');

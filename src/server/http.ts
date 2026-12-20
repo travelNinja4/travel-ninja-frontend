@@ -3,6 +3,7 @@
  *
  * - The backend URL (API_BASE_URL) never reaches the browser.
  * - The browser's cookies are forwarded to the backend, so the backend's auth cookies keep working.
+ * - So are its User-Agent and IP (see `clientHeaders`), which the backend records for Active sessions.
  * - `persistCookies: true` copies the backend's Set-Cookie headers onto our own domain. Next.js only allows
  *   setting cookies in Server Actions and Route Handlers, so use it only from there.
  * - Expired sessions are refreshed by the proxy before the request reaches here, not by this client:
@@ -10,14 +11,15 @@
  */
 
 import 'server-only';
-import { cookies } from 'next/headers';
-import { parseSetCookie, toCookieHeader } from './session';
+import { cookies, headers } from 'next/headers';
+import { clientHeaders, parseSetCookie, toCookieHeader } from './session';
 
 const API_BASE_URL = process.env.API_BASE_URL;
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface RequestOptions {
+  /** Sent as JSON, or as multipart/form-data when it's a FormData (file uploads) */
   body?: unknown;
   persistCookies?: boolean;
   /** Next.js fetch cache options, e.g. `{ revalidate: 86400 }` for static reference data. */
@@ -65,19 +67,28 @@ async function send(
   path: string,
   method: HttpMethod,
   cookieHeader: string,
+  forwarded: Record<string, string>,
   options: RequestOptions,
 ) {
   if (!API_BASE_URL) {
     throw new Error('API_BASE_URL is not set');
   }
 
+  // fetch sets the multipart Content-Type itself, with the boundary
+  const isForm = options.body instanceof FormData;
+
   return fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!isForm && { 'Content-Type': 'application/json' }),
+      ...forwarded,
       ...(cookieHeader && { Cookie: cookieHeader }),
     },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: isForm
+      ? (options.body as FormData)
+      : options.body === undefined
+        ? undefined
+        : JSON.stringify(options.body),
     cache: options.cache ?? (options.next ? undefined : 'no-store'),
     next: options.next,
   });
@@ -88,8 +99,14 @@ async function request<T>(
   method: HttpMethod,
   options: RequestOptions = {},
 ): Promise<T> {
-  const cookieStore = await cookies();
-  const res = await send(path, method, toCookieHeader(cookieStore.getAll()), options);
+  const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
+  const res = await send(
+    path,
+    method,
+    toCookieHeader(cookieStore.getAll()),
+    clientHeaders(incoming),
+    options,
+  );
 
   if (options.persistCookies) {
     res.headers
