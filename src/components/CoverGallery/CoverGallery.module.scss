@@ -229,3 +229,8 @@ styles specific to the CoverGallery component
     transition: none;
   }
 }
+
+.required {
+  margin-left: var(--space-1);
+  color: var(--color-danger);
+}
