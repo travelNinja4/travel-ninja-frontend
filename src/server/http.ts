@@ -6,12 +6,14 @@
  * - So are its User-Agent and IP (see `clientHeaders`), which the backend records for Active sessions.
  * - `persistCookies: true` copies the backend's Set-Cookie headers onto our own domain. Next.js only allows
  *   setting cookies in Server Actions and Route Handlers, so use it only from there.
+ * - Set `DEBUG_API=true` to log every call with its bodies, secrets redacted (see `apiLogger.ts`).
  * - Expired sessions are refreshed by the proxy before the request reaches here, not by this client:
  *   the backend rotates refresh tokens, and a refresh during a page render couldn't save the new ones.
  */
 
 import 'server-only';
 import { cookies, headers } from 'next/headers';
+import { isApiLoggingEnabled, logApiCall } from './apiLogger';
 import { clientHeaders, parseSetCookie, toCookieHeader } from './session';
 
 const API_BASE_URL = process.env.API_BASE_URL;
@@ -40,10 +42,18 @@ export class ApiError extends Error {
   }
 }
 
-// Extracts user-facing messages from the backend error body ({ detail }, { message } or [{ msg }])
+type ErrorBody = { detail?: unknown; message?: unknown } | undefined;
+
+// Extracts user-facing messages from the backend error body: { detail: string },
+// { detail: { message } } (e.g. 400 INVALID_STATE), { message } or { detail: [{ msg }] } (422)
 const toMessages = (data: unknown, fallback: string): string[] => {
-  const body = data as { detail?: unknown; message?: unknown } | undefined;
-  const detail = body?.detail ?? body?.message ?? data;
+  const body = data as ErrorBody;
+  const nested = body?.detail as ErrorBody;
+  const detail =
+    (typeof nested === 'object' && !Array.isArray(nested) && nested?.message) ||
+    body?.detail ||
+    body?.message ||
+    data;
 
   if (typeof detail === 'string' && detail) return [detail];
   if (Array.isArray(detail)) {
@@ -100,13 +110,23 @@ async function request<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
-  const res = await send(
-    path,
-    method,
-    toCookieHeader(cookieStore.getAll()),
-    clientHeaders(incoming),
-    options,
-  );
+  const logging = isApiLoggingEnabled();
+  const started = performance.now();
+  const log = { method, path, requestBody: options.body };
+
+  let res: Response;
+  try {
+    res = await send(
+      path,
+      method,
+      toCookieHeader(cookieStore.getAll()),
+      clientHeaders(incoming),
+      options,
+    );
+  } catch (error) {
+    if (logging) logApiCall({ ...log, durationMs: performance.now() - started, error });
+    throw error;
+  }
 
   if (options.persistCookies) {
     res.headers
@@ -116,6 +136,15 @@ async function request<T>(
   }
 
   const data = await parseBody(res);
+
+  if (logging) {
+    logApiCall({
+      ...log,
+      durationMs: performance.now() - started,
+      status: res.status,
+      responseBody: data,
+    });
+  }
 
   if (!res.ok) {
     throw new ApiError(res.status, toMessages(data, res.statusText || 'Something went wrong'));

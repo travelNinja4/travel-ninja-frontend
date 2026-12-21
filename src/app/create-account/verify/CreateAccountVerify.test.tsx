@@ -20,7 +20,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('CreateAccountVerify', () => {
-  const contact = { email: 'test@example.com', phoneNumber: '+1-1234567890' };
+  const contact = { email: 'test@example.com' };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -33,24 +33,13 @@ describe('CreateAccountVerify', () => {
     });
   };
 
-  it('verifies email OTP and switches to mobile', async () => {
+  it('verifies the email OTP and goes to login, since the account is created but not signed in', async () => {
     (verifyOtpAction as Mock).mockResolvedValue({ success: true, data: undefined });
     render(<CreateAccountVerify contact={contact} />);
 
     await enterCodeAndVerify('123456');
 
-    expect(verifyOtpAction).toHaveBeenCalledWith('email', '123456');
-    expect(screen.getByRole('heading', { name: /verify your mobile number/i })).toBeInTheDocument();
-  });
-
-  it('verifies mobile OTP and navigates to login', async () => {
-    (verifyOtpAction as Mock).mockResolvedValue({ success: true, data: undefined });
-
-    render(<CreateAccountVerify contact={contact} />);
-    await enterCodeAndVerify('123456');
-    await enterCodeAndVerify('654321');
-
-    expect(verifyOtpAction).toHaveBeenLastCalledWith('mobile', '654321');
+    expect(verifyOtpAction).toHaveBeenCalledWith('123456');
     expect(mockShowNotification).toHaveBeenCalledWith(
       'Success!',
       'Account created successfully',
@@ -59,7 +48,7 @@ describe('CreateAccountVerify', () => {
     expect(mockPush).toHaveBeenCalledWith('/login');
   });
 
-  it('shows the error and stays on email verification when the code is wrong', async () => {
+  it('shows the error and stays on the page when the code is wrong', async () => {
     (verifyOtpAction as Mock).mockResolvedValue({ success: false, errors: ['Invalid OTP'] });
 
     render(<CreateAccountVerify contact={contact} />);
@@ -67,5 +56,6 @@ describe('CreateAccountVerify', () => {
 
     expect(mockShowNotification).toHaveBeenCalledWith('Error!', 'Invalid OTP', 'error');
     expect(screen.getByRole('heading', { name: /verify your email/i })).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

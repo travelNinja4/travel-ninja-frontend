@@ -15,7 +15,7 @@ vi.mock('../../providers/NotificationProvider', () => ({
 describe('OtpVerification', () => {
   /** Base props for OtpVerification **/
   const baseProps = {
-    contact: { email: 'test@example.com', phoneNumber: '+1-1234567890' },
+    contact: { email: 'test@example.com' },
   };
 
   const enterCode = (code: string) => {
@@ -37,16 +37,10 @@ describe('OtpVerification', () => {
     expect(screen.getByTestId('OtpVerificationTest')).toBeInTheDocument();
   });
 
-  it('shows the email copy for email verification and the phone number for mobile', () => {
-    const { rerender } = render(<OtpVerification {...baseProps} otpType="email" />);
+  it('shows the email the code was sent to', () => {
+    render(<OtpVerification {...baseProps} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Verify your email');
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
-
-    rerender(<OtpVerification {...baseProps} otpType="mobile" />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Verify your mobile number',
-    );
-    expect(screen.getByText('+1-1234567890')).toBeInTheDocument();
   });
 
   it('shows the change link only when a destination is given', () => {
@@ -65,7 +59,7 @@ describe('OtpVerification', () => {
     render(<OtpVerification {...baseProps} onSubmit={onSubmit} />);
     enterCode('123456');
     await submit();
-    expect(onSubmit).toHaveBeenCalledWith({ otpCode: '123456', otpType: 'email' });
+    expect(onSubmit).toHaveBeenCalledWith({ otpCode: '123456' });
   });
 
   it('shows an error instead of submitting an incomplete code, and clears it on edit', async () => {
@@ -87,7 +81,7 @@ describe('OtpVerification', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /resend code/i }));
     });
-    expect(sendOtpAction).toHaveBeenCalledWith('email');
+    expect(sendOtpAction).toHaveBeenCalledWith();
     expect(screen.getByText('Resend code in 60s')).toBeInTheDocument();
     expect(mockShowNotification).toHaveBeenCalledWith(
       'Success!',
