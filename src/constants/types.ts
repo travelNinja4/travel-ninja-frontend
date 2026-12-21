@@ -3,11 +3,8 @@
  *
  */
 
-export type OtpType = 'email' | 'mobile';
-
 export type OtpProps = {
   otpCode: string;
-  otpType?: OtpType;
 };
 
 export type Country = {
@@ -16,27 +13,54 @@ export type Country = {
   length: number;
 };
 
-/** A state, or a district within one, from GET /api/states and /api/states/{stateId}/districts */
+/** A state, or a district within one; the shape the State and District dropdowns use */
 export type Region = {
   id: number;
   name: string;
 };
 
-/** Body of POST /auth/register. Only fullName, email, phoneNumber, password and termStatus are required by the API. */
+/** A state or union territory from GET /api/india/states */
+export type IndianState = Region & {
+  /** ISO 3166-2:IN code, e.g. `KA` */
+  code: string;
+  type: 'state' | 'union_territory';
+};
+
+/** `data` of GET /api/india/states/{state}/districts */
+export type IndianStateDistricts = {
+  /** The state the path matched */
+  state: IndianState;
+  districts: Region[];
+};
+
+/**
+ * Body of POST /auth/register (step 1 of 2: saves the form and emails an OTP). Country is always
+ * India and the role always agency, so neither is sent.
+ */
 export type RegisterPayload = {
+  agencyName: string;
+  /** Contact person's name */
   fullName: string;
-  agencyName?: string;
-  country?: string;
   email: string;
-  website?: string;
-  address?: string;
-  city?: string;
-  state?: string;
   /** Dial code and number, e.g. "+91-9876543210" */
   phoneNumber: string;
+  /** Building, street and area */
+  address: string;
+  /** The state's name from GET /api/india/states */
+  state: string;
+  /** The district's name from GET /api/india/states/{state}/districts */
+  district: string;
+  city: string;
+  /** 6-digit Indian PIN code */
+  pincode: string;
+  /** e.g. ABCDE1234F */
+  pan: string;
+  /** Name as on PAN */
+  panName: string;
+  /** Characters 3-12 must equal `pan`. Left out when the agency has none. */
+  gstin?: string;
   password: string;
   termStatus: boolean;
-  role: string;
 };
 
 export type Login = {
@@ -62,12 +86,11 @@ export type ChangePasswordPayload = resetPassword & {
 };
 
 /**
- * Contact details of a user who still has to verify an OTP (after register or login).
+ * The email of an agency that registered but hasn't entered its email OTP yet.
  * Kept server-side in an httpOnly cookie, never in client state.
  */
 export type PendingVerification = {
-  email?: string;
-  phoneNumber?: string;
+  email: string;
 };
 
 export type TourStatus = 'draft' | 'published' | 'archived';

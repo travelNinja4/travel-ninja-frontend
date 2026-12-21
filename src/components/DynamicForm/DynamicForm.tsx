@@ -119,6 +119,8 @@ export interface FieldConfig {
   readOnly?: boolean;
   /** Shows a loading row in a `select` field's list */
   isLoading?: boolean;
+  /** Lets the user type to filter a `select` field's options, for long lists */
+  searchable?: boolean;
   /** Runs after the user changes this field, e.g. to update a field that depends on it */
   onValueChange?: (form: UseFormReturn<any>) => void;
 }
@@ -293,6 +295,7 @@ export default function DynamicForm<T extends FieldValues>({
                 required={field.required}
                 disabled={field.disabled}
                 isLoading={field.isLoading}
+                searchable={field.searchable}
                 className={field.className}
               />
             )}

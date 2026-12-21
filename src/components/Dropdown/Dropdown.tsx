@@ -6,6 +6,11 @@
  * follows the WAI-ARIA select-only combobox pattern: focus stays on the input
  * while Arrow keys, Home/End, Enter/Space, Escape and Tab drive the list.
  *
+ * With `searchable` the field becomes a typeahead for long lists such as states:
+ * typing opens the list and keeps only the options whose label contains the text
+ * (any case, label starts first), Enter picks the highlighted match. Only an option
+ * can be chosen: leaving the field without picking one puts back the selected label.
+ *
  * @example
  * ```tsx
  * import Dropdown from '@/components/Dropdown'
@@ -40,6 +45,23 @@ const LIST_MAX_HEIGHT = 192;
 const LIST_GAP = 4;
 
 type ListPlacement = { above: boolean; style?: CSSProperties };
+
+/**
+ * Options whose label contains `query`, ignoring case and surrounding spaces. Labels that start
+ * with it come first, so "ma" lists Maharashtra ahead of Himachal Pradesh; otherwise the order is kept.
+ */
+export const filterOptions = <T,>(options: DropdownOption<T>[], query: string) => {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return options;
+  const starts: DropdownOption<T>[] = [];
+  const contains: DropdownOption<T>[] = [];
+  options.forEach((option) => {
+    const at = option.label.toLocaleLowerCase().indexOf(needle);
+    if (at === 0) starts.push(option);
+    else if (at > 0) contains.push(option);
+  });
+  return [...starts, ...contains];
+};
 
 /**
  * Where the list opens, measured against the bordered field (not the label or
@@ -142,6 +164,13 @@ export interface DropdownProps<T> {
   name?: string;
 
   /**
+   * Lets the user type to filter the options, for long lists.
+   *
+   * @default false
+   */
+  searchable?: boolean;
+
+  /**
    * Class for the outer wrapper (label + field + list).
    */
   className?: string;
@@ -167,6 +196,7 @@ export default function Dropdown<T>({
   isLoading,
   id,
   name,
+  searchable = false,
   className,
   fieldClassName,
 }: DropdownProps<T>) {
@@ -182,11 +212,18 @@ export default function Dropdown<T>({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  // Typed text of a searchable dropdown, while its list is open
+  const [query, setQuery] = useState('');
+
   const isControlled = value !== undefined;
   const selectedValue = isControlled ? value : internalValue;
-  const selectedIndex = options.findIndex((option) => Object.is(option.value, selectedValue));
-  const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : undefined;
-  const canSelect = !isLoading && options.length > 0;
+  const selectedOption = options.find((option) => Object.is(option.value, selectedValue));
+  // The options on show: all of them, or the matches for what's typed
+  const visibleOptions = searchable && query.trim() ? filterOptions(options, query) : options;
+  const selectedIndex = visibleOptions.findIndex((option) =>
+    Object.is(option.value, selectedValue),
+  );
+  const canSelect = !isLoading && visibleOptions.length > 0;
 
   const open = () => {
     if (disabled) return;
@@ -195,18 +232,29 @@ export default function Dropdown<T>({
       placeList(dropdownRef.current, document.getElementById(inputId)?.parentElement ?? null),
     );
     setIsOpen(true);
-    setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    setQuery('');
+    const startAt = options.findIndex((option) => Object.is(option.value, selectedValue));
+    setHighlightedIndex(startAt >= 0 ? startAt : 0);
   };
 
+  // Typed text that wasn't picked is dropped, so the field shows the selected label again
   const close = () => {
     setIsOpen(false);
     setHighlightedIndex(-1);
+    setQuery('');
+  };
+
+  const search = (text: string) => {
+    if (!isOpen) open();
+    setQuery(text);
+    // The best match first
+    setHighlightedIndex(0);
   };
 
   const toggle = () => (isOpen ? close() : open());
 
   const select = (index: number) => {
-    const option = options[index];
+    const option = visibleOptions[index];
     if (!option) return;
     if (!isControlled) setInternalValue(option.value);
     onChange?.(option.value, option);
@@ -236,14 +284,14 @@ export default function Dropdown<T>({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!isOpen) {
-      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ...(searchable ? [] : [' '])].includes(event.key)) {
         event.preventDefault();
         open();
       }
       return;
     }
 
-    const last = options.length - 1;
+    const last = visibleOptions.length - 1;
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -253,16 +301,23 @@ export default function Dropdown<T>({
         event.preventDefault();
         if (canSelect) setHighlightedIndex((prev) => (prev <= 0 ? last : prev - 1));
         break;
+      // A searchable field keeps Home, End and Space for the text being typed
       case 'Home':
+        if (searchable) break;
         event.preventDefault();
         if (canSelect) setHighlightedIndex(0);
         break;
       case 'End':
+        if (searchable) break;
         event.preventDefault();
         if (canSelect) setHighlightedIndex(last);
         break;
-      case 'Enter':
       case ' ':
+        if (searchable) break;
+        event.preventDefault();
+        if (canSelect) select(highlightedIndex);
+        break;
+      case 'Enter':
         event.preventDefault();
         if (canSelect) select(highlightedIndex);
         break;
@@ -277,7 +332,11 @@ export default function Dropdown<T>({
   };
 
   return (
-    <div data-testid="DropdownTest" ref={dropdownRef} className={clsx(styles.dropdown, className)}>
+    <div
+      data-testid="DropdownTest"
+      ref={dropdownRef}
+      className={clsx(styles.dropdown, { [styles.searchable]: searchable }, className)}
+    >
       <InputField
         id={inputId}
         name={name}
@@ -286,11 +345,14 @@ export default function Dropdown<T>({
         error={error}
         helperText={helperText}
         disabled={disabled}
-        readOnly
-        placeholder={placeholder}
-        value={selectedOption?.label ?? ''}
+        readOnly={!searchable}
+        // While searching, the selected label stays visible as the placeholder
+        placeholder={searchable && isOpen ? (selectedOption?.label ?? placeholder) : placeholder}
+        value={searchable && isOpen ? query : (selectedOption?.label ?? '')}
+        onChange={searchable ? (event) => search(event.target.value) : undefined}
         role="combobox"
         aria-label={ariaLabel}
+        aria-autocomplete={searchable ? 'list' : undefined}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listId}
@@ -299,7 +361,8 @@ export default function Dropdown<T>({
           isOpen && canSelect && highlightedIndex >= 0 ? optionId(highlightedIndex) : undefined
         }
         autoComplete="off"
-        onClick={toggle}
+        // Clicking into the text of an open searchable field mustn't close it
+        onClick={searchable ? () => !isOpen && open() : toggle}
         onKeyDown={handleKeyDown}
         fieldClassName={clsx({ [styles.enabled]: !disabled }, fieldClassName)}
         inputClassName={styles.input}
@@ -328,10 +391,10 @@ export default function Dropdown<T>({
               <span className={styles.spinner} aria-hidden="true" />
               {STRINGS.LOADING}
             </li>
-          ) : options.length > 0 ? (
-            options.map((option, index) => (
+          ) : visibleOptions.length > 0 ? (
+            visibleOptions.map((option, index) => (
               <li
-                key={index}
+                key={`${index}-${option.label}`}
                 id={optionId(index)}
                 role="option"
                 aria-selected={index === selectedIndex}

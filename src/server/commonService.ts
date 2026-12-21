@@ -4,7 +4,14 @@
 
 import 'server-only';
 import { http } from './http';
-import { Country, MetaOptionKey, MetaOptions, Region } from '@/constants/types';
+import {
+  Country,
+  IndianState,
+  IndianStateDistricts,
+  MetaOptionKey,
+  MetaOptions,
+  Region,
+} from '@/constants/types';
 
 const ONE_HOUR = 60 * 60;
 const ONE_DAY = ONE_HOUR * 24;
@@ -20,20 +27,27 @@ export const commonService = {
     return res?.data ?? [];
   },
 
-  /** Indian states and union territories for address fields. They rarely change, so cached for a day. */
-  async getStates(): Promise<Region[]> {
-    const res = await http.get<{ data: Region[] }>('/api/states', {
+  /**
+   * Active Indian states and union territories, sorted A-Z, for address fields. Public, so it works
+   * before sign up. They rarely change, so cached for a day.
+   */
+  async getStates(): Promise<IndianState[]> {
+    const res = await http.get<{ data: IndianState[] }>('/api/india/states', {
       next: { revalidate: ONE_DAY },
     });
     return res?.data ?? [];
   },
 
-  /** Districts of one state, for the District field once a state is picked. Cached for a day. */
+  /**
+   * Active districts of one state, sorted A-Z, for the District field once a state is picked.
+   * Public, cached for a day. An unknown state id is a 404 (STATE_NOT_FOUND).
+   */
   async getDistricts(stateId: number): Promise<Region[]> {
-    const res = await http.get<{ data: Region[] }>(`/api/states/${stateId}/districts`, {
-      next: { revalidate: ONE_DAY },
-    });
-    return res?.data ?? [];
+    const res = await http.get<{ data: IndianStateDistricts }>(
+      `/api/india/states/${stateId}/districts`,
+      { next: { revalidate: ONE_DAY } },
+    );
+    return res?.data?.districts ?? [];
   },
 
   /**

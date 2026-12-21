@@ -1,5 +1,5 @@
 /**
- * Stores the email / phone number waiting for OTP verification in a short-lived httpOnly cookie, so the
+ * Stores the email waiting for OTP verification in a short-lived httpOnly cookie, so the
  * OTP pages and server actions can read it without keeping account data (or the password) in the browser.
  */
 

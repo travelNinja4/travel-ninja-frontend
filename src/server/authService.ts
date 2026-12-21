@@ -17,16 +17,19 @@ import {
 const withCookies = { persistCookies: true };
 
 export const authService = {
+  // Step 1 of registration: saves the form and emails a 6-digit OTP. Nothing is created yet.
   register(data: RegisterPayload) {
-    return http.post('/auth/register', data, withCookies);
+    return http.post('/auth/register', data);
   },
 
-  sendOtp(data: { email?: string; phoneNumber?: string }) {
+  // Resends the registration OTP; 429 within 60 seconds of the last one
+  sendOtp(data: { email: string }) {
     return http.post('/auth/send-otp', data);
   },
 
-  verifyOtp(data: { email?: string; phoneNumber?: string; otpCode: string }) {
-    return http.post('/auth/verify-otp', data, withCookies);
+  // Step 2 of registration: a correct code creates the account. It doesn't sign the user in.
+  verifyOtp(data: { email: string; otpCode: string }) {
+    return http.post('/auth/verify-otp', data);
   },
 
   forgotPassword(data: forgotPassword) {

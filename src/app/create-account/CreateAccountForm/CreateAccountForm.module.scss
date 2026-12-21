@@ -6,7 +6,8 @@ Uses the same roomy 16px type scale as the login form, so the shared
 InputField / Dropdown / CheckBox / Button are sized up here only. Width and
 placement come from the page (AuthLayout).
 
-Paired fields (name + country, password + confirm) sit side by side once the
+Paired fields (email + mobile, state + district, city + PIN, PAN + name on
+PAN, password + confirm) sit side by side once the
 form column itself is wide enough, so the split follows the space AuthLayout
 gives the form rather than the viewport.
 ------------------------------------------------------
@@ -74,6 +75,17 @@ gives the form rather than the viewport.
   .input,
   .dropdown input {
     font-size: 1rem;
+  }
+
+  // Same 16px text as the inputs; three lines tall, and only grows taller when dragged
+  .textarea {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  // PAN and GSTIN show in capitals as typed; the schema upper-cases the value itself
+  .uppercase {
+    text-transform: uppercase;
   }
 
   .checkboxLabel {

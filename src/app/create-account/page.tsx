@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getDistrictsAction } from '@/actions/common';
 import AuthLayout from '@/components/AuthLayout';
 import { STRINGS } from '@/constants/strings';
 import { commonService } from '@/server/commonService';
@@ -10,10 +11,11 @@ export const metadata: Metadata = {
 
 /**
  * Split-screen agency sign up, same layout as sign in.
- * Server component: fetches the countries (cached for a day); only CreateAccountForm ships client JavaScript.
+ * Server component: fetches the states (cached for a day); only CreateAccountForm ships client JavaScript.
  */
 export default async function CreateAccountPage() {
-  const countries = await commonService.getCountries();
+  // State is required, so a failed fetch goes to the error page rather than a form nobody can submit
+  const states = await commonService.getStates();
 
   return (
     <AuthLayout
@@ -21,7 +23,7 @@ export default async function CreateAccountPage() {
       bannerHeader={STRINGS.CREATE_ACCOUNT_BANNER_HEADER}
       bannerSubText={STRINGS.CREATE_ACCOUNT_BANNER_SUB_TEXT}
     >
-      <CreateAccountForm countries={countries} />
+      <CreateAccountForm states={states} getDistricts={getDistrictsAction} />
     </AuthLayout>
   );
 }

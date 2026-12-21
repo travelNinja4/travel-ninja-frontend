@@ -19,9 +19,18 @@ select (pointer cursor, normal background while read-only) and style the list.
   background-color: var(--color-surface);
 }
 
+// The input keeps focus for the keyboard, but a plain select can't be typed into, so it shows no
+// blinking caret (some browsers, e.g. Safari, draw one even in a read-only input)
 .input {
   cursor: inherit;
+  caret-color: transparent;
   text-overflow: ellipsis;
+}
+
+// A searchable dropdown is typed into, so it gets a text cursor and caret
+.dropdown.searchable .input {
+  cursor: text;
+  caret-color: auto;
 }
 
 .chevron {
