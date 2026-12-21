@@ -44,10 +44,23 @@ export class ApiError extends Error {
 
 type ErrorBody = { detail?: unknown; message?: unknown } | undefined;
 
+// The `{ field, reason, message }` list of a 409 TOUR_EDIT_NOT_ALLOWED, one per refused change
+const fieldMessages = (error: unknown): string[] => {
+  const fields = (error as { details?: { fields?: unknown } } | undefined)?.details?.fields;
+  if (!Array.isArray(fields)) return [];
+  return fields
+    .map((field) => (field as { message?: unknown })?.message)
+    .filter((message): message is string => typeof message === 'string' && message !== '');
+};
+
 // Extracts user-facing messages from the backend error body: { detail: string },
-// { detail: { message } } (e.g. 400 INVALID_STATE), { message } or { detail: [{ msg }] } (422)
+// { detail: { message } } (e.g. 400 INVALID_STATE), { message } or { detail: [{ msg }] } (422).
+// A refused tour edit lists each field's message instead (`details.fields`, at either level).
 const toMessages = (data: unknown, fallback: string): string[] => {
   const body = data as ErrorBody;
+  const fields = [...fieldMessages(body?.detail), ...fieldMessages(body)];
+  if (fields.length) return fields;
+
   const nested = body?.detail as ErrorBody;
   const detail =
     (typeof nested === 'object' && !Array.isArray(nested) && nested?.message) ||

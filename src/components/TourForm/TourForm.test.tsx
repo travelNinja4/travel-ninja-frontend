@@ -13,7 +13,6 @@ import { MOCK_TOUR_DETAILS } from './TourForm.mocks';
 
 describe('TourForm', () => {
   const categories: MetaOption[] = [{ id: 6, value: 'Beach', label: 'Beach' }];
-  const guides = [{ value: 'arjun', label: 'Arjun Mehta' }];
 
   // jsdom has no object URLs, which the photo previews use
   beforeEach(() => {
@@ -26,7 +25,7 @@ describe('TourForm', () => {
 
   const setup = (tour?: TourDetails) => {
     const onSave = vi.fn();
-    render(<TourForm categories={categories} guides={guides} tour={tour} onSave={onSave} />);
+    render(<TourForm categories={categories} tour={tour} onSave={onSave} />);
     return { onSave };
   };
 
@@ -53,7 +52,7 @@ describe('TourForm', () => {
     change(SCHEDULE_PRICING.TITLE, SCHEDULE_PRICING.DEPARTURE_DATE, '2026-11-20');
     change(SCHEDULE_PRICING.TITLE, SCHEDULE_PRICING.PRICE, '15000');
     change(SCHEDULE_PRICING.TITLE, SCHEDULE_PRICING.CAPACITY, '12');
-    pick(SCHEDULE_PRICING.GUIDE, 'Arjun Mehta');
+    change(SCHEDULE_PRICING.TITLE, SCHEDULE_PRICING.GUIDE, 'Arjun Mehta');
     // Anchored, as "Title" alone also matches the day's "Day 1: Untitled" heading
     change(ITINERARY.TITLE, new RegExp(`^${ITINERARY.DAY_TITLE}`), 'Arrival');
     change(ITINERARY.TITLE, ITINERARY.LOCATION, 'Panaji');
@@ -102,7 +101,7 @@ describe('TourForm', () => {
         returnDate: '2026-11-22',
         price: 15000,
         capacity: 12,
-        guide: 'arjun',
+        guide: 'Arjun Mehta',
         itinerary: [
           { title: 'Arrival', location: 'Panaji', description: 'Check in and sunset walk' },
         ],
@@ -129,7 +128,7 @@ describe('TourForm', () => {
     expect(screen.getByText('Enter a destination')).toBeInTheDocument();
     expect(screen.getByText('Pick a category')).toBeInTheDocument();
     expect(screen.getByText('Enter a price per person')).toBeInTheDocument();
-    expect(screen.getByText('Pick a guide')).toBeInTheDocument();
+    expect(screen.getByText('Enter the guide’s name')).toBeInTheDocument();
     expect(screen.getByText('Enter a title for the day')).toBeInTheDocument();
     expect(screen.getByText(COVER_GALLERY.COVER_REQUIRED)).toBeInTheDocument();
     expect(screen.getByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
@@ -169,15 +168,15 @@ describe('TourForm', () => {
       expect(screen.getByLabelText(SCHEDULE_PRICING.GUIDE, { exact: false })).toHaveValue(
         'Arjun Mehta',
       );
-      expect(screen.getByLabelText(SCHEDULE_PRICING.PRICE)).toHaveValue(12500);
+      expect(screen.getByLabelText(SCHEDULE_PRICING.PRICE, { exact: false })).toHaveValue('12500');
       expect(
         card(ITINERARY.TITLE).getAllByLabelText(ITINERARY.LOCATION, { exact: false }),
       ).toHaveLength(2);
       expect(screen.getByLabelText(TOUR_POLICIES.INCLUSIONS)).toHaveValue('Stay\nBreakfast');
     });
 
-    it('updates the tour with its edits, keeping its status', async () => {
-      const { onSave } = setup({ ...MOCK_TOUR_DETAILS, status: 'draft' });
+    it('updates a live tour with its edits, keeping its status', async () => {
+      const { onSave } = setup(MOCK_TOUR_DETAILS);
       change(TOUR_BASICS.TITLE, TOUR_BASICS.TOUR_TITLE, 'Coorg Long Weekend');
       fireEvent.click(screen.getByRole('button', { name: TOUR_FORM.UPDATE }));
       await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -186,9 +185,24 @@ describe('TourForm', () => {
           title: 'Coorg Long Weekend',
           categoryId: '1',
           coverImage: { url: MOCK_TOUR_DETAILS.coverImageUrl },
-          guide: 'arjun',
+          guide: 'Arjun Mehta',
         }),
-        'draft',
+        'published',
+      );
+    });
+
+    it.each([
+      [TOUR_FORM.SAVE_DRAFT, 'draft'],
+      [TOUR_FORM.PUBLISH, 'published'],
+    ] as const)('offers a draft %s, saving it as %s', async (button, status) => {
+      const { onSave } = setup({ ...MOCK_TOUR_DETAILS, status: 'draft' });
+      expect(screen.queryByRole('button', { name: TOUR_FORM.UPDATE })).not.toBeInTheDocument();
+      change(TOUR_BASICS.TITLE, TOUR_BASICS.TOUR_TITLE, 'Coorg Long Weekend');
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Coorg Long Weekend' }),
+        status,
       );
     });
 
@@ -198,6 +212,105 @@ describe('TourForm', () => {
       expect(await screen.findByText(COVER_GALLERY.COVER_REQUIRED)).toBeInTheDocument();
       expect(screen.getByText(COVER_GALLERY.GALLERY_REQUIRED)).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('editing a live tour', () => {
+    // As GET /agency/tours/{id} sends a published tour with 12 seats booked
+    const live: TourDetails = {
+      ...MOCK_TOUR_DETAILS,
+      editRules: {
+        lockedFields: ['departureDate', 'returnDate', 'durationDays', 'destination'],
+        restrictions: {
+          inclusions: 'add_only',
+          exclusions: 'remove_only',
+          itinerary: 'wording_only',
+          capacity: 'min_booked_seats',
+        },
+        minCapacity: 12,
+        canUnpublish: false,
+        canDelete: false,
+        canEditMedia: true,
+      },
+    };
+    const field = (label: string) => screen.getByLabelText(label, { exact: false });
+    const update = () => fireEvent.click(screen.getByRole('button', { name: TOUR_FORM.UPDATE }));
+
+    it('says the tour is live and offers a single Update', () => {
+      setup(live);
+      expect(screen.getByRole('note')).toHaveTextContent(TOUR_FORM.LIVE_TITLE);
+      expect(screen.getByRole('button', { name: TOUR_FORM.UPDATE })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: TOUR_FORM.PUBLISH })).not.toBeInTheDocument();
+    });
+
+    it('makes the locked fields read-only and keeps the rest editable', () => {
+      setup(live);
+      [
+        TOUR_BASICS.DESTINATION,
+        SCHEDULE_PRICING.DURATION,
+        SCHEDULE_PRICING.DEPARTURE_DATE,
+        SCHEDULE_PRICING.RETURN_DATE,
+        // Locked by the app, though the API would take it
+        SCHEDULE_PRICING.PRICE,
+      ].forEach((label) => expect(field(label)).toHaveAttribute('readonly'));
+      [SCHEDULE_PRICING.CAPACITY, SCHEDULE_PRICING.GUIDE].forEach((label) =>
+        expect(field(label)).not.toHaveAttribute('readonly'),
+      );
+      expect(screen.getAllByText(TOUR_FORM.LOCKED_HINT)).toHaveLength(5);
+    });
+
+    it('keeps the itinerary’s days, letting only their wording change', () => {
+      setup(live);
+      expect(screen.getByText(TOUR_FORM.WORDING_ONLY_HINT)).toBeInTheDocument();
+      const itinerary = card(ITINERARY.TITLE);
+      expect(itinerary.queryByRole('button', { name: ITINERARY.ADD_DAY })).not.toBeInTheDocument();
+      expect(
+        itinerary.queryByRole('button', { name: ITINERARY.REMOVE_DAY }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('saves the allowed edits as published, with the locked values unchanged', async () => {
+      const { onSave } = setup(live);
+      change(TOUR_BASICS.TITLE, TOUR_BASICS.TOUR_TITLE, 'Coorg Long Weekend');
+      change(SCHEDULE_PRICING.TITLE, SCHEDULE_PRICING.GUIDE, 'Priya Nair');
+      change(TOUR_POLICIES.TITLE, TOUR_POLICIES.INCLUSIONS, 'Stay\nBreakfast\nJeep safari');
+      change(TOUR_POLICIES.TITLE, TOUR_POLICIES.EXCLUSIONS, '');
+      update();
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Coorg Long Weekend',
+          guide: 'Priya Nair',
+          price: live.price,
+          destination: live.destination,
+          departureDate: live.departureDate,
+          returnDate: live.returnDate,
+          durationDays: live.durationDays,
+        }),
+        'published',
+      );
+    });
+
+    it('refuses the changes the API won’t take', async () => {
+      const { onSave } = setup(live);
+      change(SCHEDULE_PRICING.TITLE, SCHEDULE_PRICING.CAPACITY, '10');
+      change(TOUR_POLICIES.TITLE, TOUR_POLICIES.INCLUSIONS, 'Stay');
+      change(TOUR_POLICIES.TITLE, TOUR_POLICIES.EXCLUSIONS, 'Flights\nVisa');
+      update();
+
+      expect(
+        await screen.findByText(`12 ${TOUR_FORM.MIN_CAPACITY_HINT}`, {
+          selector: '[role="alert"], p, span',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(`${TOUR_FORM.KEEP_INCLUSIONS} Breakfast`)).toBeInTheDocument();
+      expect(screen.getByText(`${TOUR_FORM.NO_NEW_EXCLUSIONS} Visa`)).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('disables the photos when the API says media can’t change', () => {
+      setup({ ...live, editRules: { ...live.editRules!, canEditMedia: false } });
+      expect(screen.getByRole('button', { name: COVER_GALLERY.REMOVE })).toBeDisabled();
     });
   });
 });

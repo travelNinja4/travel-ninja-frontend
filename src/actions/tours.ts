@@ -108,8 +108,27 @@ export async function deleteTourPhotoAction(id: number, photoId: number): Promis
 }
 
 /**
- * Deletes the tour, then refreshes the current page in the same response, so the tours list
- * comes back without it (and with the next tour moved up from the following page).
+ * Makes a draft live, then refreshes the current page in the same response, so the tours list
+ * or the tour's details screen comes back with its new status.
+ */
+export async function publishTourAction(id: number): Promise<ActionResult> {
+  if (!isTourId(id)) {
+    return { success: false, errors: [TOURS.PUBLISH_FAILED] };
+  }
+
+  try {
+    await tourService.publishTour(id);
+    refresh();
+    return { success: true, data: undefined };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Deletes the tour with its itinerary and photos. The page isn't refreshed: the caller is the
+ * tour's own details screen, which leaves for the tours list (loaded fresh) once this succeeds.
+ * A tour that is already gone, e.g. deleted in another tab, counts as deleted.
  */
 export async function deleteTourAction(id: number): Promise<ActionResult> {
   if (!isTourId(id)) {
@@ -118,11 +137,9 @@ export async function deleteTourAction(id: number): Promise<ActionResult> {
 
   try {
     await tourService.deleteTour(id);
-    refresh();
     return { success: true, data: undefined };
   } catch (err) {
-    // Already gone, e.g. deleted in another tab: refresh so the list stops showing it
-    if (err instanceof ApiError && err.status === 404) refresh();
+    if (err instanceof ApiError && err.status === 404) return { success: true, data: undefined };
     return fail(err);
   }
 }

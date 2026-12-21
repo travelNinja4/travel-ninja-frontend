@@ -8,7 +8,7 @@ describe('parseToursQuery', () => {
       status: 'draft',
       categoryId: 6,
     });
-    expect(parseToursQuery({ status: 'archived' }).status).toBe('archived');
+    expect(parseToursQuery({ status: 'ongoing' }).status).toBe('ongoing');
   });
 
   it('falls back to page 1 and no filter for missing or invalid values', () => {
@@ -16,7 +16,7 @@ describe('parseToursQuery', () => {
     for (const page of ['0', '-2', '1.5', 'abc', '']) {
       expect(parseToursQuery({ page }).page).toBe(1);
     }
-    for (const status of ['deleted', 'toString', '']) {
+    for (const status of ['archived', 'toString', '']) {
       expect(parseToursQuery({ status }).status).toBeUndefined();
     }
     for (const category of ['0', '-1', '2.5', 'beach']) {

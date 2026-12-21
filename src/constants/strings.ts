@@ -248,6 +248,12 @@ export const TOURS = {
   DELETE_CONFIRM: 'Delete tour',
   DELETED: 'Tour deleted',
   DELETE_FAILED: 'We couldn’t delete this tour',
+  PUBLISH: 'Publish',
+  PUBLISH_TITLE: 'Publish this tour?',
+  PUBLISH_DESCRIPTION: 'will go live, and guests will be able to find and book it.',
+  PUBLISH_CONFIRM: 'Publish tour',
+  PUBLISHED: 'Tour published',
+  PUBLISH_FAILED: 'We couldn’t publish this tour',
   // Shown for a value the API hasn't sent
   NOT_AVAILABLE: '—',
 };
@@ -378,14 +384,18 @@ export const TOUR_FORM = {
   UPDATED: 'Tour updated',
   NO_CHANGES: 'No changes to save',
   UPDATE_FAILED: 'We couldn’t update this tour',
+  LIVE_TITLE: 'This tour is live',
+  LIVE_DESCRIPTION:
+    'Guests can already book it, so some details, including the dates and the price, are locked.',
+  LOCKED_HINT: 'Locked while the tour is live',
+  ADD_ONLY_HINT: 'You can add items but not remove them while the tour is live',
+  REMOVE_ONLY_HINT: 'You can remove items but not add new ones while the tour is live',
+  WORDING_ONLY_HINT: 'Days can be reworded but not added or removed while the tour is live',
+  MIN_CAPACITY_HINT: 'seats are booked, so capacity can’t go lower',
+  KEEP_INCLUSIONS: 'Inclusions can’t be removed while the tour is live. Put back:',
+  NO_NEW_EXCLUSIONS: 'Exclusions can’t be added while the tour is live. Take out:',
+  SAME_DAYS: 'Keep the same number of days while the tour is live',
 };
-
-// Placeholder guides until the guides API is wired in
-export const TOUR_GUIDES = [
-  { value: 'arjun', label: 'Arjun Mehta' },
-  { value: 'priya', label: 'Priya Nair' },
-  { value: 'rahul', label: 'Rahul Sharma' },
-];
 
 export const TOUR_BASICS = {
   TITLE: 'Basics',
@@ -503,8 +513,7 @@ export const SCHEDULE_PRICING = {
   RETURN_DATE: 'Return date',
   PRICE: 'Price per person (INR)',
   CAPACITY: 'Capacity',
-  GUIDE: 'Guide label',
-  SELECT_GUIDE: 'Select guide',
+  GUIDE: 'Guide name',
 };
 
 export const ITINERARY = {
@@ -536,7 +545,8 @@ export const TABLE = {
 export const TOUR_STATUS_LABEL: Record<TourStatus, string> = {
   draft: 'Draft',
   published: 'Published',
-  archived: 'Archived',
+  ongoing: 'Ongoing',
+  completed: 'Completed',
 };
 
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {

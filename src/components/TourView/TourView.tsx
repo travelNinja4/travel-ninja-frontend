@@ -2,7 +2,9 @@
  * The read-only tour details screen: what the agency published, laid out the
  * way a guest would read it.
  *
- *   header   title, status, destination and dates; View bookings, and Edit tour on drafts
+ *   header   title, status, destination and dates; the actions (TourActions): Edit tour and
+ *            Publish, and Delete when the API allows it, on drafts; Edit tour on published tours;
+ *            View bookings on every tour but a draft
  *   cover    banner across the page
  *   summary  Schedule & pricing: departure, return, duration, price, seats, guide, category
  *   main     About, Itinerary (a day-by-day timeline), Inclusions & policy, Gallery
@@ -10,8 +12,8 @@
  *   phone / tablet  one column: cover, summary, then the main cards
  *   desktop+        cover above; main cards | summary in a side column that stays in view
  *
- * It holds no state, so it stays a Server Component: only the images and links
- * ship JavaScript. Gallery photos open full size in a new tab.
+ * It holds no state, so it stays a Server Component: only the images, links and
+ * the header actions ship JavaScript. Gallery photos open full size in a new tab.
  *
  * @example
  * ```tsx
@@ -24,12 +26,12 @@
  * ```
  */
 
-import { CalendarDays, MapPin, Pencil, Users } from 'lucide-react';
-import AppLink from '../AppLink';
+import { CalendarDays, MapPin } from 'lucide-react';
 import Image from '../Image';
 import StatusBadge from '../StatusBadge';
 import Typography from '../Typography';
-import { ROUTES, TOUR_STATUS_LABEL, TOUR_VIEW } from '@/constants/strings';
+import TourActions from './TourActions';
+import { TOUR_STATUS_LABEL, TOUR_VIEW } from '@/constants/strings';
 import type { TourDetails } from '@/constants/types';
 import { formatCurrency, formatDate } from '@/utils/format';
 import styles from './TourView.module.scss';
@@ -117,6 +119,7 @@ export default function TourView({ tour }: TourViewProps) {
     guide,
     cancellation,
     updatedAt,
+    editRules,
   } = tour;
 
   // The API doesn't promise an order, so sort once here
@@ -166,22 +169,7 @@ export default function TourView({ tour }: TourViewProps) {
           </Typography>
         </div>
 
-        <div className={styles.actions}>
-          <AppLink
-            href={`${ROUTES.BOOKINGS}/${id}`}
-            className={status === 'draft' ? styles.secondaryAction : styles.primaryAction}
-          >
-            <Users size={18} strokeWidth={1.75} aria-hidden="true" />
-            {TOUR_VIEW.VIEW_BOOKINGS}
-          </AppLink>
-          {/* Only drafts can be edited: published tours are live for guests */}
-          {status === 'draft' && (
-            <AppLink href={`${ROUTES.TOURS}/${id}/edit`} className={styles.primaryAction}>
-              <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-              {TOUR_VIEW.EDIT}
-            </AppLink>
-          )}
-        </div>
+        <TourActions tour={{ id, title, status }} canDelete={editRules?.canDelete} />
       </header>
 
       <div className={styles.cover}>

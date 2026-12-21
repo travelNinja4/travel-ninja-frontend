@@ -1,9 +1,29 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import TourView from './TourView';
 import TourViewSkeleton from './TourViewSkeleton';
 import { MOCK_TOUR_DETAILS } from '../TourForm/TourForm.mocks';
-import { TOUR_VIEW } from '@/constants/strings';
-import type { TourDetails } from '@/constants/types';
+import { TOURS, TOUR_VIEW } from '@/constants/strings';
+import type { TourDetails, TourEditRules } from '@/constants/types';
+import { deleteTourAction } from '@/actions/tours';
+
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('@/actions/tours', () => ({ deleteTourAction: vi.fn(), publishTourAction: vi.fn() }));
+
+const showNotification = vi.fn();
+vi.mock('@/providers/NotificationProvider', () => ({
+  useNotification: () => ({ showNotification }),
+}));
+
+const editRules = (overrides: Partial<TourEditRules> = {}): TourEditRules => ({
+  lockedFields: [],
+  restrictions: {},
+  minCapacity: 1,
+  canUnpublish: false,
+  canDelete: false,
+  canEditMedia: true,
+  ...overrides,
+});
 
 describe('TourView', () => {
   // Coorg Weekend Escape: published, 12 of 16 seats booked, 2 itinerary days and 2 photos out of order
@@ -68,20 +88,99 @@ describe('TourView', () => {
     expect(links[0]).toHaveAttribute('target', '_blank');
   });
 
-  it('links to the tour’s bookings, and to Edit only for drafts', () => {
-    const { unmount } = render(<TourView tour={tour} />);
-    expect(screen.getByRole('link', { name: TOUR_VIEW.VIEW_BOOKINGS })).toHaveAttribute(
-      'href',
-      `/bookings/${tour.id}`,
-    );
-    expect(screen.queryByRole('link', { name: TOUR_VIEW.EDIT })).not.toBeInTheDocument();
-    unmount();
+  describe('actions', () => {
+    const draft: TourDetails = {
+      ...tour,
+      status: 'draft',
+      editRules: editRules({ canDelete: true }),
+    };
+    const deleteButton = () => screen.queryByRole('button', { name: TOURS.DELETE_CONFIRM });
 
-    render(<TourView tour={{ ...tour, status: 'draft' }} />);
-    expect(screen.getByRole('link', { name: TOUR_VIEW.EDIT })).toHaveAttribute(
-      'href',
-      `/tours/${tour.id}/edit`,
-    );
+    beforeEach(() => {
+      replace.mockClear();
+      showNotification.mockClear();
+      vi.mocked(deleteTourAction).mockReset();
+    });
+
+    it('offers a published tour Edit and its bookings, without Publish', () => {
+      render(<TourView tour={tour} />);
+      expect(screen.getByRole('link', { name: TOUR_VIEW.VIEW_BOOKINGS })).toHaveAttribute(
+        'href',
+        `/bookings/${tour.id}`,
+      );
+      expect(screen.getByRole('link', { name: TOUR_VIEW.EDIT })).toHaveAttribute(
+        'href',
+        `/tours/${tour.id}/edit`,
+      );
+      expect(screen.queryByRole('button', { name: TOURS.PUBLISH })).not.toBeInTheDocument();
+    });
+
+    it.each(['ongoing', 'completed'] as const)('only links a %s tour to its bookings', (status) => {
+      render(<TourView tour={{ ...tour, status }} />);
+      expect(screen.getByRole('link', { name: TOUR_VIEW.VIEW_BOOKINGS })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: TOUR_VIEW.EDIT })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: TOURS.PUBLISH })).not.toBeInTheDocument();
+    });
+
+    it('offers Edit and Publish on a draft, without View bookings', () => {
+      render(<TourView tour={draft} />);
+      expect(screen.getByRole('link', { name: TOUR_VIEW.EDIT })).toHaveAttribute(
+        'href',
+        `/tours/${tour.id}/edit`,
+      );
+      fireEvent.click(screen.getByRole('button', { name: TOURS.PUBLISH }));
+      expect(screen.getByRole('alertdialog', { name: TOURS.PUBLISH_TITLE })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: TOUR_VIEW.VIEW_BOOKINGS })).not.toBeInTheDocument();
+    });
+
+    it('shows Delete on a draft only when the API allows it', () => {
+      const { unmount } = render(<TourView tour={{ ...draft, editRules: editRules() }} />);
+      expect(deleteButton()).not.toBeInTheDocument();
+      unmount();
+
+      render(<TourView tour={draft} />);
+      expect(deleteButton()).toBeInTheDocument();
+    });
+
+    it('never shows Delete on a published tour', () => {
+      render(<TourView tour={{ ...tour, editRules: editRules({ canDelete: true }) }} />);
+      expect(deleteButton()).not.toBeInTheDocument();
+    });
+
+    it('deletes the confirmed tour and goes back to the tours list', async () => {
+      vi.mocked(deleteTourAction).mockResolvedValue({ success: true, data: undefined });
+      render(<TourView tour={draft} />);
+      fireEvent.click(deleteButton()!);
+      const dialog = screen.getByRole('alertdialog', { name: TOURS.DELETE_TITLE });
+      expect(dialog).toHaveTextContent(tour.title);
+
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: TOURS.DELETE_CONFIRM }));
+      });
+      expect(deleteTourAction).toHaveBeenCalledWith(tour.id);
+      expect(showNotification).toHaveBeenCalledWith(TOURS.DELETED, tour.title, 'success');
+      expect(replace).toHaveBeenCalledWith('/tours');
+    });
+
+    it('shows the API’s error and stays when the delete fails', async () => {
+      vi.mocked(deleteTourAction).mockResolvedValue({
+        success: false,
+        errors: ['This tour has bookings'],
+      });
+      render(<TourView tour={draft} />);
+      fireEvent.click(deleteButton()!);
+      await act(async () => {
+        fireEvent.click(
+          within(screen.getByRole('alertdialog')).getByRole('button', {
+            name: TOURS.DELETE_CONFIRM,
+          }),
+        );
+      });
+
+      expect(showNotification).toHaveBeenCalledWith('Error!', 'This tour has bookings', 'error');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(replace).not.toHaveBeenCalled();
+    });
   });
 
   it('says so when a section is empty', () => {
