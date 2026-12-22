@@ -126,8 +126,9 @@ export async function publishTourAction(id: number): Promise<ActionResult> {
 }
 
 /**
- * Deletes the tour with its itinerary and photos. The page isn't refreshed: the caller is the
- * tour's own details screen, which leaves for the tours list (loaded fresh) once this succeeds.
+ * Deletes the tour with its itinerary and photos. The page isn't refreshed, since the details
+ * screen would render a tour that's gone: it leaves for the tours list (loaded fresh) instead,
+ * and the tours list reloads itself.
  * A tour that is already gone, e.g. deleted in another tab, counts as deleted.
  */
 export async function deleteTourAction(id: number): Promise<ActionResult> {

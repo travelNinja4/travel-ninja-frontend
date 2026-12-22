@@ -1,208 +1,239 @@
+@use '../../styles/mixins' as *;
+
 /**
 ------------------------------------------------------
 styles specific to the NotificationContainer component
+
+  toast: white card, 1px border, 12px radius, large shadow
+    icon     32px circle tinted with the type's colour
+    text     title (body-sm-strong) over message (body-sm, secondary)
+    close    32px icon button (40px on phones)
+    progress 3px bar in the type's colour, along the bottom
+
+  phone    stacks span the screen with a 12px inset
+  tablet+  stacks sit 24px from their corner, toasts up to 24rem wide
+
+  Colours come from the app's status tokens, so dark mode follows.
 ------------------------------------------------------
 **/
 
-/* Wrapper for positions */
-.notificationWrapper {
+.stack {
   position: fixed;
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  pointer-events: none; // allow clicks to pass through empty space
+  gap: var(--space-2);
+  // Clicks pass through the space between toasts
+  pointer-events: none;
+
+  // Phones: full width, clear of the notch and home indicator
+  left: max(var(--space-3), env(safe-area-inset-left));
+  right: max(var(--space-3), env(safe-area-inset-right));
+  align-items: stretch;
+
+  @include respond-to(tablet) {
+    gap: var(--space-3);
+    left: auto;
+    right: auto;
+  }
 }
 
-/* Notification box */
-.notification {
-  pointer-events: auto; // clickable
+.top-right,
+.top-left,
+.top-center {
+  top: max(var(--space-3), env(safe-area-inset-top));
+
+  @include respond-to(tablet) {
+    top: var(--space-6);
+  }
+}
+
+// Newest nearest the screen edge it grows from
+.bottom-right,
+.bottom-left {
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  flex-direction: column-reverse;
+
+  @include respond-to(tablet) {
+    bottom: var(--space-6);
+  }
+}
+
+@include respond-to(tablet) {
+  .top-right,
+  .bottom-right {
+    right: var(--space-6);
+    align-items: flex-end;
+  }
+
+  .top-left,
+  .bottom-left {
+    left: var(--space-6);
+    align-items: flex-start;
+  }
+
+  .top-center {
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+  }
+}
+
+.toast {
+  // The type's colours, set below
+  --toast-accent: var(--color-info);
+  --toast-tint: var(--color-info-bg);
+
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  min-width: 280px;
-  max-width: 360px;
-  padding: 14px 16px;
-  border-radius: 8px;
-  color: var(--color-white);
-  font-size: 14px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-  position: relative;
-  animation: slideIn 0.3s ease forwards;
-  border-left: 4px solid;
-}
+  gap: var(--space-3);
+  overflow: hidden;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  pointer-events: auto;
+  animation: enter 0.2s ease-out;
 
-/* Icon */
-.notificationIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 3%;
-}
-
-/* Text block */
-.notificationText {
-  flex: 1;
-}
-
-.notificationTitle {
-  font-weight: 600;
-  font-size: 1rem;
-  margin-bottom: 2px;
-  display: block;
-
-  &.successTitle {
-    color: var(--notification-success-title);
+  @include respond-to(tablet) {
+    width: 24rem;
   }
 
-  &.errorTitle {
-    color: var(--notification-error-title);
-  }
-
-  &.warningTitle {
-    color: var(--notification-warning-title);
-  }
-
-  &.infoTitle {
-    color: var(--notification-info-title);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
-.notificationMessage {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
-
-  &.successNotificationMessage {
-    color: var(--notification-success-message);
-  }
-
-  &.errorNotificationMessage {
-    color: var(--notification-error-message);
-  }
-
-  &.warningNotificationMessage {
-    color: var(--notification-warning-message);
-  }
-
-  &.infoNotificationMessage {
-    color: var(--notification-info-message);
-  }
-}
-
-/* Close button */
-.notificationClose {
-  cursor: pointer;
-  margin-left: 8px;
-}
-
-/* Type colors */
 .success {
-  border-left-color: var(--notification-success-border);
-  background: linear-gradient(
-    135deg,
-    var(--notification-success-bg-start) 0%,
-    var(--notification-success-bg-end) 100%
-  );
+  --toast-accent: var(--color-success);
+  --toast-tint: var(--color-success-bg);
 }
 
 .error {
-  border-left-color: var(--notification-error-border);
-  background: linear-gradient(
-    135deg,
-    var(--notification-error-bg-start) 0%,
-    var(--notification-error-bg-end) 100%
-  );
+  --toast-accent: var(--color-danger);
+  --toast-tint: var(--color-danger-bg);
 }
 
 .warning {
-  border-left-color: var(--notification-warning-border);
-  background: linear-gradient(
-    135deg,
-    var(--notification-warning-bg-start) 0%,
-    var(--notification-warning-bg-end) 100%
-  );
+  --toast-accent: var(--color-warning);
+  --toast-tint: var(--color-warning-bg);
 }
 
 .info {
-  border-left-color: var(--notification-info-border);
-  background: linear-gradient(
-    135deg,
-    var(--notification-info-bg-start) 0%,
-    var(--notification-info-bg-end) 100%
-  );
+  --toast-accent: var(--color-info);
+  --toast-tint: var(--color-info-bg);
 }
 
-/* Progress bar container */
-.notificationProgress {
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: var(--toast-tint);
+  color: var(--toast-accent);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  // Centres a one-line title on the 32px icon
+  padding-top: 0.375rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  // Bigger touch target on phones
+  @media (max-width: #{$bp-tablet - 0.02px}) {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: calc(var(--space-1) * -1) calc(var(--space-1) * -1) 0 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.progress {
   position: absolute;
+  right: 0;
   bottom: 0;
   left: 0;
-  width: 100%;
-  height: 4px;
-  background: var(--notification-progress-bg);
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
-  overflow: hidden;
+  height: 3px;
+  background-color: var(--toast-tint);
 }
 
-/* Animated progress bar */
-.notificationProgressBar {
+.progressBar {
   height: 100%;
-  background: var(--notification-progress-bar);
-  width: 100%;
-  animation-name: progressBar;
+  background-color: var(--toast-accent);
+  transform-origin: left;
+  animation-name: countdown;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
 
-/* Position wrappers */
-.top-right {
-  top: 20px;
-  right: 20px;
-  align-items: flex-end;
-}
-
-.top-left {
-  top: 20px;
-  left: 20px;
-  align-items: flex-start;
-}
-
-.bottom-right {
-  bottom: 20px;
-  right: 20px;
-  align-items: flex-end;
-}
-
-.bottom-left {
-  bottom: 20px;
-  left: 20px;
-  align-items: flex-start;
-}
-
-.top-center {
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  align-items: center;
-}
-
-/* Animations */
-@keyframes progressBar {
+@keyframes countdown {
   from {
-    width: 100%;
+    transform: scaleX(1);
   }
+
   to {
-    width: 0%;
+    transform: scaleX(0);
   }
 }
 
-@keyframes slideIn {
+@keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-0.5rem);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);

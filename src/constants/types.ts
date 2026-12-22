@@ -304,6 +304,34 @@ export type AgencyProfileValues = {
   pin: string;
 };
 
+/** The agency registration details inside GET /agency/me */
+export type AgencyRegistration = {
+  id: number;
+  agencyName: string;
+  address: string;
+  state: string;
+  /** Null for agencies registered before PAN was collected */
+  district: string | null;
+  city: string;
+  pincode: string;
+  /** Null for agencies registered before PAN was collected */
+  pan: string | null;
+  panName: string | null;
+  gstin: string | null;
+};
+
+/** The signed-in agency user and its registration, as returned by GET /agency/me */
+export type AgencyMe = {
+  id: number;
+  fullName: string;
+  email: string;
+  phoneNumber: string | null;
+  role: string;
+  createdAt: string;
+  /** Null only for an agency account without a profile row */
+  agency: AgencyRegistration | null;
+};
+
 /** The agency's saved profile, as returned by GET and PUT /agency/profile */
 export type AgencyProfile = {
   id: number;
@@ -364,6 +392,54 @@ export type CreateTourPayload = {
   cancellation?: string;
   status: TourStatus;
   itinerary: (ItineraryDay & { day: number })[];
+  /** Saving a duplicate: the source tour, whose photos the API copies */
+  duplicateOfTourId?: number;
+  /** With `duplicateOfTourId`: the source photos to copy. Left out, all are copied; `[]` copies none */
+  copyMediaIds?: number[];
+};
+
+/** One itinerary day in GET /agency/tours/{id}/duplicate; its text fields may be null */
+export type TourDuplicateDay = {
+  /** 1-based */
+  day: number;
+  title: string | null;
+  location: string | null;
+  description: string | null;
+};
+
+/** One of the source tour's photos in GET /agency/tours/{id}/duplicate */
+export type TourDuplicatePhoto = {
+  id: number;
+  kind: 'cover' | 'gallery';
+  url: string;
+};
+
+/**
+ * GET /agency/tours/{id}/duplicate: a tour's data shaped like the create form, to prefill the
+ * duplicate tour screen. Nothing is saved until it's sent to POST /agency/tours/create-tour.
+ * The title ends in " (Copy)" and the dates are null, as a duplicate is a new departure.
+ */
+export type TourDuplicate = {
+  duplicateOfTourId: number;
+  title: string;
+  destination: string;
+  categoryId: number;
+  category: MetaOption | null;
+  description: string | null;
+  durationDays: number;
+  departureDate: string | null;
+  returnDate: string | null;
+  price: number;
+  capacity: number;
+  guide: string | null;
+  /** The lists may be left out when the source tour has none */
+  inclusions?: string[] | null;
+  exclusions?: string[] | null;
+  cancellation: string | null;
+  status: TourStatus;
+  itinerary?: TourDuplicateDay[] | null;
+  coverImage: TourDuplicatePhoto | null;
+  gallery?: TourDuplicatePhoto[] | null;
 };
 
 /** Body of PATCH /agency/tours/{id}: only the fields that change. `itinerary` replaces every day. */

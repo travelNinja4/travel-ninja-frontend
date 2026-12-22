@@ -12,6 +12,7 @@ import type {
   CreateTourPayload,
   MetaOption,
   TourDetails,
+  TourDuplicate,
   TourFormValues,
   TourStatus,
   UpdateTourPayload,
@@ -63,6 +64,58 @@ export const toTourFormValues = (tour: TourDetails): TourFormValues => ({
   exclusions: toLines(tour.exclusions),
   cancellationPolicy: tour.cancellation ?? '',
 });
+
+/**
+ * The form values of a duplicate (GET /agency/tours/{id}/duplicate). Its dates are null, so the
+ * date fields start empty and the agency picks a new departure. The source photos come in as
+ * saved images with their ids: see `copiedPhotoIds`.
+ */
+export const toDuplicateFormValues = (duplicate: TourDuplicate): TourFormValues => ({
+  title: duplicate.title,
+  destination: duplicate.destination,
+  categoryId: String(duplicate.categoryId),
+  description: duplicate.description ?? '',
+  coverImage: duplicate.coverImage && {
+    id: duplicate.coverImage.id,
+    url: duplicate.coverImage.url,
+  },
+  // The cover comes as `coverImage`; a cover in the list would show twice
+  gallery: (duplicate.gallery ?? [])
+    .filter(({ kind }) => kind !== 'cover')
+    .map(({ id, url }) => ({ id, url })),
+  durationDays: duplicate.durationDays,
+  departureDate: duplicate.departureDate ?? '',
+  returnDate: duplicate.returnDate ?? '',
+  price: duplicate.price,
+  capacity: duplicate.capacity,
+  guide: duplicate.guide ?? '',
+  itinerary: duplicate.itinerary?.length
+    ? [...duplicate.itinerary]
+        .sort((a, b) => a.day - b.day)
+        .map(({ title, location, description }) => ({
+          title: title ?? '',
+          location: location ?? '',
+          description: description ?? '',
+        }))
+    : // One empty day to fill in, like the create screen
+      [{ title: '', location: '', description: '' }],
+  inclusions: toLines(duplicate.inclusions ?? null),
+  exclusions: toLines(duplicate.exclusions ?? null),
+  cancellationPolicy: duplicate.cancellation ?? '',
+});
+
+/**
+ * Ids of the source tour's photos still in a duplicate's form, sent as `copyMediaIds` so the API
+ * copies only those. Newly picked photos are Files without an id; they're uploaded once the tour
+ * exists, like on the create screen.
+ */
+export const copiedPhotoIds = ({
+  coverImage,
+  gallery,
+}: Pick<TourFormValues, 'coverImage' | 'gallery'>): number[] =>
+  [coverImage, ...gallery].flatMap((image) =>
+    image && !(image instanceof File) && image.id !== undefined ? [image.id] : [],
+  );
 
 /**
  * The POST /agency/tours/create-tour body for valid form values. Itinerary days are numbered from 1 in the order they appear. Photos aren't part of it:

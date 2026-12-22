@@ -5,8 +5,8 @@
  * The grid is pure CSS: it fits as many ~256px columns as the space allows,
  * so it reflows with the sidebar collapsing or expanding without any
  * JavaScript. Like TourCard it holds no state, so pass it the tours from a
- * Server Component; it only needs a Client Component parent for `onDuplicate`
- * and `onPublish`.
+ * Server Component; it only needs a Client Component parent for `onPublish`
+ * and `onDelete`.
  *
  * @example
  * ```tsx
@@ -50,13 +50,6 @@ interface TourListProps<T extends Tour> {
   preloadCount?: number;
 
   /**
-   * Called with the tour when a card's Duplicate is clicked. Duplicate is
-   * hidden without it. Keep it stable (useCallback) so unchanged cards
-   * don't re-render.
-   */
-  onDuplicate?: (tour: Tour) => void;
-
-  /**
    * Called with the tour when a draft card's Publish is clicked. Publish is
    * hidden without it. Keep it stable (useCallback) so unchanged cards
    * don't re-render.
@@ -64,8 +57,15 @@ interface TourListProps<T extends Tour> {
   onPublish?: (tour: Tour) => void;
 
   /**
+   * Called with the tour when Delete is picked from a draft card's ⋮ menu.
+   * Delete is left out without it. Keep it stable (useCallback) so unchanged
+   * cards don't re-render.
+   */
+  onDelete?: (tour: Tour) => void;
+
+  /**
    * Renders each tour in place of a TourCard, e.g. the bookings screen's
-   * BookingTourCard. `onDuplicate`, `onPublish` and `preloadCount` only apply
+   * BookingTourCard. `onPublish`, `onDelete` and `preloadCount` only apply
    * to the default TourCard.
    */
   renderCard?: (tour: T) => ReactNode;
@@ -94,8 +94,8 @@ export default function TourList<T extends Tour>({
   tours,
   total = tours.length,
   preloadCount = 4,
-  onDuplicate,
   onPublish,
+  onDelete,
   renderCard,
   emptyTitle = TOURS.EMPTY_TITLE,
   emptyDescription = TOURS.EMPTY_DESCRIPTION,
@@ -113,8 +113,8 @@ export default function TourList<T extends Tour>({
                 <TourCard
                   tour={tour}
                   preload={index < preloadCount}
-                  onDuplicate={onDuplicate}
                   onPublish={onPublish}
+                  onDelete={onDelete}
                 />
               )}
             </li>

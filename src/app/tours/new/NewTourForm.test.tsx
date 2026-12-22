@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { COVER_GALLERY, NOTIFICATION_TYPES, ROUTES, STRINGS, TOUR_FORM } from '@/constants/strings';
 import type { TourFormProps } from '@/components/TourForm/TourForm';
 import type { TourFormValues } from '@/constants/types';
+import { MOCK_TOUR_DUPLICATE } from '@/components/TourForm/TourForm.mocks';
 import NewTourForm from './NewTourForm';
 
 const push = vi.fn();
@@ -126,5 +127,56 @@ describe('NewTourForm', () => {
       ),
     );
     expect(push).not.toHaveBeenCalled();
+  });
+
+  describe('saving a duplicate', () => {
+    const duplicate = MOCK_TOUR_DUPLICATE;
+
+    it('creates the tour as a duplicate, copying the source photos still in the form', async () => {
+      const photo = new File(['x'], 'new.jpg', { type: 'image/jpeg' });
+      formValues = {
+        ...values,
+        coverImage: { id: 20, url: 'https://example.com/cover.jpg' },
+        // Source photo 21 was removed, 22 kept, one new photo added
+        gallery: [{ id: 22, url: 'https://example.com/22.jpg' }, photo],
+      };
+      render(<NewTourForm categories={[]} duplicate={duplicate} />);
+      click(TOUR_FORM.SAVE_DRAFT);
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith(ROUTES.TOURS));
+      expect(createTourAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'draft',
+          duplicateOfTourId: duplicate.duplicateOfTourId,
+          copyMediaIds: [20, 22],
+        }),
+      );
+      // Only the new photo is uploaded; the API copied the others
+      expect(saveTourPhotos).toHaveBeenCalledWith(1, {
+        cover: null,
+        gallery: [photo],
+        removed: [],
+      });
+    });
+
+    it('sends the duplicate’s guide name as typed', async () => {
+      formValues = { ...values, guide: 'Meera Iyer' };
+      render(<NewTourForm categories={[]} duplicate={{ ...duplicate, guide: 'Meera Iyer' }} />);
+      click(TOUR_FORM.PUBLISH);
+
+      await waitFor(() => expect(push).toHaveBeenCalled());
+      expect(createTourAction).toHaveBeenCalledWith(
+        expect.objectContaining({ guide: 'Meera Iyer', status: 'published' }),
+      );
+    });
+
+    it('leaves the duplicate fields out of a new tour', async () => {
+      setup();
+      click(TOUR_FORM.PUBLISH);
+
+      await waitFor(() => expect(push).toHaveBeenCalled());
+      expect(createTourAction.mock.calls[0][0]).not.toHaveProperty('duplicateOfTourId');
+      expect(createTourAction.mock.calls[0][0]).not.toHaveProperty('copyMediaIds');
+    });
   });
 });

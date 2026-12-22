@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import BaseLayout from './BaseLayout';
 
 vi.mock('../Sidebar', () => ({
-  default: () => <aside data-testid="SidebarTest" />,
+  default: ({ agencyName }: { agencyName?: string }) => (
+    <aside data-testid="SidebarTest">{agencyName}</aside>
+  ),
 }));
 
 vi.mock('@/actions/auth', () => ({
@@ -25,5 +27,10 @@ describe('BaseLayout', () => {
     expect(screen.getByTestId('SidebarTest')).toBeInTheDocument();
     expect(screen.getByTestId('AppHeaderTest')).toBeInTheDocument();
     expect(screen.getByRole('main')).toContainElement(screen.getByTestId('BaseLayoutChild'));
+  });
+
+  it('passes the agency name to the sidebar', () => {
+    render(<BaseLayout {...baseProps} agencyName="Wanderly Travels" />);
+    expect(screen.getByTestId('SidebarTest')).toHaveTextContent('Wanderly Travels');
   });
 });

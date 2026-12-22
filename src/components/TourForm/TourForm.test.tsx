@@ -7,9 +7,10 @@ import {
   TOUR_FORM,
   TOUR_POLICIES,
 } from '@/constants/strings';
-import type { MetaOption, TourDetails } from '@/constants/types';
+import type { MetaOption, TourDetails, TourDuplicate } from '@/constants/types';
 import TourForm from './TourForm';
-import { MOCK_TOUR_DETAILS } from './TourForm.mocks';
+import TourFormSkeleton from './TourFormSkeleton';
+import { MOCK_TOUR_DETAILS, MOCK_TOUR_DUPLICATE } from './TourForm.mocks';
 
 describe('TourForm', () => {
   const categories: MetaOption[] = [{ id: 6, value: 'Beach', label: 'Beach' }];
@@ -23,9 +24,9 @@ describe('TourForm', () => {
   const cover = new File(['cover'], 'cover.jpg', { type: 'image/jpeg' });
   const photo = new File(['photo'], 'beach.jpg', { type: 'image/jpeg' });
 
-  const setup = (tour?: TourDetails) => {
+  const setup = (tour?: TourDetails, duplicate?: TourDuplicate) => {
     const onSave = vi.fn();
-    render(<TourForm categories={categories} tour={tour} onSave={onSave} />);
+    render(<TourForm categories={categories} tour={tour} duplicate={duplicate} onSave={onSave} />);
     return { onSave };
   };
 
@@ -312,5 +313,59 @@ describe('TourForm', () => {
       setup({ ...live, editRules: { ...live.editRules!, canEditMedia: false } });
       expect(screen.getByRole('button', { name: COVER_GALLERY.REMOVE })).toBeDisabled();
     });
+  });
+
+  describe('duplicating a tour', () => {
+    it('shows the duplicate header with the create actions', () => {
+      setup(undefined, MOCK_TOUR_DUPLICATE);
+      expect(
+        screen.getByRole('heading', { level: 1, name: TOUR_FORM.DUPLICATE_TITLE }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(TOUR_FORM.DUPLICATE_DESCRIPTION)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: TOUR_FORM.SAVE_DRAFT })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: TOUR_FORM.PUBLISH })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: TOUR_FORM.UPDATE })).not.toBeInTheDocument();
+    });
+
+    it('fills the form from the source tour, without dates', () => {
+      setup(undefined, MOCK_TOUR_DUPLICATE);
+      expect(
+        card(TOUR_BASICS.TITLE).getByLabelText(TOUR_BASICS.TOUR_TITLE, { exact: false }),
+      ).toHaveValue('Coorg Weekend Escape (Copy)');
+      expect(screen.getByLabelText(TOUR_BASICS.CATEGORY, { exact: false })).toHaveValue('Nature');
+      expect(screen.getByLabelText(SCHEDULE_PRICING.PRICE, { exact: false })).toHaveValue('12500');
+    });
+
+    it('asks for new dates before saving', async () => {
+      const { onSave } = setup(undefined, MOCK_TOUR_DUPLICATE);
+      fireEvent.click(screen.getByRole('button', { name: TOUR_FORM.SAVE_DRAFT }));
+      expect(await screen.findByText('Pick a departure date')).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('saves with the source photos kept by id', async () => {
+      const { onSave } = setup(undefined, {
+        ...MOCK_TOUR_DUPLICATE,
+        departureDate: '2027-01-10',
+        returnDate: '2027-01-12',
+      });
+      fireEvent.click(screen.getByRole('button', { name: TOUR_FORM.PUBLISH }));
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Coorg Weekend Escape (Copy)',
+          coverImage: { id: 20, url: 'https://example.com/cover.jpg' },
+          departureDate: '2027-01-10',
+        }),
+        'published',
+      );
+    });
+  });
+});
+
+describe('TourFormSkeleton', () => {
+  it('announces that the tour is loading', () => {
+    render(<TourFormSkeleton />);
+    expect(screen.getByRole('status', { name: TOUR_FORM.LOADING })).toBeInTheDocument();
   });
 });

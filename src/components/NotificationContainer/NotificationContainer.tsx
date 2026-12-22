@@ -1,187 +1,172 @@
 /**
- * NotificationContainer renders active notifications on screen with their styles, positions, progress bars, and close buttons, while handling display and dismissal animations.
+ * The app's toasts: a white card with a tinted icon, the title and message, a dismiss button
+ * and, when `showProgress` is set, a thin bar counting down to its auto-dismiss.
+ *
+ *   ┌───────────────────────────────────────┐
+ *   │ (✓)  Tour published               [×] │
+ *   │      Coorg Weekend Escape             │
+ *   │▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                    │  progress (optional)
+ *   └───────────────────────────────────────┘
+ *
+ *   phone    full width with a small inset, at the top or bottom of the screen
+ *   tablet+  up to 24rem wide, in the corner (or top center) of its `position`
+ *
+ * Each toast runs its own timer, paused while it is hovered or focused so it can be read and
+ * dismissed. Errors and warnings are announced at once (role="alert"); success and info
+ * politely (role="status").
  *
  * @example
  * ```tsx
- * import NotificationContainer from '@src/components/NotificationContainer'
+ * import NotificationContainer from '@/components/NotificationContainer'
  *
- * export default function NotificationContainer() {
- * const [notifications, setNotifications] = useState<Notification[]>([
- *     {
- *       id: 1,
- *       type: 'success',
- *       title: 'Success!',
- *       message: 'Your action was completed successfully.',
- *       duration: 3000,
- *       showProgress: true,
- *       position: 'top-right',
- *     },
- *   ]);
- *
- *   const removeNotification = (id: number) => {
- *     setNotifications((prev) => prev.filter((n) => n.id !== id));
- *   };
- *   return (
- *     <NotificationContainer
- *       notifications={notifications}
- *       removeNotification={removeNotification}
- *     />
- * }
+ * <NotificationContainer
+ *   notifications={[{ id: 1, type: 'success', title: 'Tour published', message: 'Coorg' }]}
+ *   removeNotification={(id) => remove(id)}
+ * />
  * ```
  */
 'use client';
 
-import { useEffect, useState } from 'react';
-import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CircleCheck, CircleX, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
 import Typography from '@/components/Typography';
-import { NOTIFICATION_TYPES } from '@/constants/strings';
+import { NOTIFICATION } from '@/constants/strings';
 import styles from './NotificationContainer.module.scss';
 
-/**
- * Define the props available for the NotificationContainer component.
- */
-interface NotificationContainerProps {
-  /**
-   * The list of notifications to be displayed.
-   *
-   * Each notification contains metadata such as `id`, `type`,
-   * `title`, `message`, optional `duration`, progress bar visibility, and position.
-   */
-  notifications: Notification[];
-
-  /**
-   * A callback function to remove a notification.
-   *
-   * Called when the user closes a notification manually
-   * or when the notification auto-dismisses after its `duration`.
-   *
-   * @param id The unique identifier of the notification to remove.
-   */
-  removeNotification: (id: number) => void;
-}
+type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
 export interface Notification {
   id: number;
   type: NotificationType;
   title: string;
   message: string;
+  /** Milliseconds until it dismisses itself; 0 or unset keeps it until closed */
   duration?: number;
   showProgress?: boolean;
   position?: string;
 }
 
-const iconMap = {
-  success: <CircleCheck height={24} width={24} color="var(--notification-success-icon)" />,
-  error: <CircleX height={24} width={24} color="var(--notification-error-icon)" />,
-  warning: <TriangleAlert height={24} width={24} color="var(--notification-warning-icon)" />,
-  info: <Info height={24} width={24} color="var(--notification-info-icon)" />,
+/**
+ * Define the props available for the NotificationContainer component.
+ */
+interface NotificationContainerProps {
+  /** The notifications to show, oldest first */
+  notifications: Notification[];
+
+  /** Called with a notification's id when it is closed or its `duration` runs out */
+  removeNotification: (id: number) => void;
+}
+
+const POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left', 'top-center'] as const;
+const DEFAULT_POSITION = 'top-right';
+
+const ICONS: Record<NotificationType, LucideIcon> = {
+  success: CircleCheck,
+  error: CircleX,
+  warning: TriangleAlert,
+  info: Info,
 };
 
-type NotificationType = 'success' | 'error' | 'warning' | 'info';
+function Toast({
+  notification,
+  onDismiss,
+}: {
+  notification: Notification;
+  onDismiss: (id: number) => void;
+}) {
+  const { id, type, title, message, duration = 0, showProgress } = notification;
+  const Icon = ICONS[type] ?? Info;
+  const [paused, setPaused] = useState(false);
+  // Time left when paused, so the timer resumes where it stopped
+  const remaining = useRef(duration);
+  const startedAt = useRef(0);
 
-interface ClassNames {
-  title: string;
-  message: string;
+  useEffect(() => {
+    if (duration <= 0 || paused) return;
+    startedAt.current = Date.now();
+    const timer = setTimeout(() => onDismiss(id), remaining.current);
+    return () => {
+      clearTimeout(timer);
+      remaining.current -= Date.now() - startedAt.current;
+    };
+  }, [id, duration, paused, onDismiss]);
+
+  const pause = () => setPaused(true);
+  const resume = () => setPaused(false);
+
+  return (
+    <div
+      role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
+      className={clsx(styles.toast, styles[type])}
+      onMouseEnter={pause}
+      onMouseLeave={resume}
+      onFocus={pause}
+      onBlur={resume}
+    >
+      <span className={styles.icon} aria-hidden="true">
+        <Icon size={18} strokeWidth={2} />
+      </span>
+
+      <div className={styles.text}>
+        <Typography variant="body-sm-strong" tag="p" className={styles.title}>
+          {title}
+        </Typography>
+        {message && (
+          <Typography variant="body-sm" tag="p" className={styles.message}>
+            {message}
+          </Typography>
+        )}
+      </div>
+
+      <button
+        type="button"
+        aria-label={NOTIFICATION.DISMISS}
+        title={NOTIFICATION.DISMISS}
+        data-testid="notification-close-btn"
+        className={styles.close}
+        onClick={() => onDismiss(id)}
+      >
+        <X size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
+
+      {showProgress && duration > 0 && (
+        <div className={styles.progress} aria-hidden="true">
+          <div
+            data-testid="progress-bar"
+            className={styles.progressBar}
+            style={{
+              animationDuration: `${duration}ms`,
+              animationPlayState: paused ? 'paused' : 'running',
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function NotificationContainer({
   notifications,
   removeNotification,
 }: NotificationContainerProps) {
-  const [activeNotifications, setActiveNotifications] = useState<Notification[]>([]);
-
-  useEffect(() => {
-    setActiveNotifications(notifications);
-  }, [notifications]);
-
-  useEffect(() => {
-    const timers = notifications.map((n) => {
-      if (n.duration) {
-        return setTimeout(() => removeNotification(n.id), n.duration);
-      }
-      return null;
-    });
-
-    return () => {
-      timers.forEach((t) => t && clearTimeout(t));
-    };
-  }, [notifications, removeNotification]);
-
-  // Group by position
-  const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left', 'top-center'];
-
-  const getNotificationClassNames = (type: NotificationType): ClassNames => {
-    switch (type) {
-      case NOTIFICATION_TYPES.SUCCESS:
-        return {
-          title: clsx(styles.notificationTitle, styles.successTitle),
-          message: clsx(styles.notificationMessage, styles.successNotificationMessage),
-        };
-      case NOTIFICATION_TYPES.ERROR:
-        return {
-          title: clsx(styles.notificationTitle, styles.errorTitle),
-          message: clsx(styles.notificationMessage, styles.errorNotificationMessage),
-        };
-      case NOTIFICATION_TYPES.WARNING:
-        return {
-          title: clsx(styles.notificationTitle, styles.warningTitle),
-          message: clsx(styles.notificationMessage, styles.warningNotificationMessage),
-        };
-      case NOTIFICATION_TYPES.INFO:
-        return {
-          title: clsx(styles.notificationTitle, styles.infoTitle),
-          message: clsx(styles.notificationMessage, styles.infoNotificationMessage),
-        };
-      default:
-        return {
-          title: styles.notificationTitle,
-          message: styles.notificationMessage,
-        };
-    }
-  };
-
   return (
     <div data-testid="NotificationContainerTest">
-      {positions.map((pos) => (
-        <div key={pos} className={clsx(styles.notificationWrapper, styles[pos])}>
-          {activeNotifications
-            .filter((n) => (n.position || 'top-right') === pos)
-            .map((n) => {
-              const classNames = getNotificationClassNames(n.type);
-              return (
-                <div key={n.id} className={clsx(styles.notification, styles[n.type], styles.show)}>
-                  <div className={styles.notificationIcon}>{iconMap[n.type]}</div>
-                  <div className={styles.notificationText}>
-                    <Typography tag="h4" className={classNames.title}>
-                      {n.title}
-                    </Typography>
-                    <Typography tag="p" className={classNames.message}>
-                      {n.message}
-                    </Typography>
-                  </div>
-
-                  <div
-                    className={styles.notificationClose}
-                    data-testid="notification-close-btn"
-                    onClick={() => removeNotification(n.id)}
-                  >
-                    <X height={24} width={24} color="var(--notification-close-icon)" />
-                  </div>
-                  {n.showProgress && n.duration && (
-                    <div className={styles.notificationProgress}>
-                      <div
-                        className={styles.notificationProgressBar}
-                        data-testid="progress-bar"
-                        style={{ animationDuration: `${n.duration}ms` }}
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-        </div>
-      ))}
+      {POSITIONS.map((position) => {
+        const here = notifications.filter((n) => (n.position || DEFAULT_POSITION) === position);
+        if (here.length === 0) return null;
+        return (
+          <div key={position} className={clsx(styles.stack, styles[position])}>
+            {here.map((notification) => (
+              <Toast
+                key={notification.id}
+                notification={notification}
+                onDismiss={removeNotification}
+              />
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

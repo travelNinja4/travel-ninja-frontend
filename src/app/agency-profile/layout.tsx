@@ -1,5 +1,5 @@
-import BaseLayout from '@/components/BaseLayout';
+import AgencyLayout from '@/components/AgencyLayout';
 
 export default function AgencyProfileLayout({ children }: { children: React.ReactNode }) {
-  return <BaseLayout>{children}</BaseLayout>;
+  return <AgencyLayout>{children}</AgencyLayout>;
 }

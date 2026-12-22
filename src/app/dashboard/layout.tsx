@@ -1,6 +1,6 @@
-import BaseLayout from '@/components/BaseLayout';
+import AgencyLayout from '@/components/AgencyLayout';
 import '../page.module.css';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <BaseLayout>{children}</BaseLayout>;
+  return <AgencyLayout>{children}</AgencyLayout>;
 }

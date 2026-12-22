@@ -6,6 +6,7 @@
  * throwing.
  */
 
+import { refresh } from 'next/cache';
 import { ApiError } from '@/server/http';
 import { agencyService } from '@/server/agencyService';
 import { STRINGS } from '@/constants/strings';
@@ -14,13 +15,15 @@ import type { ActionResult, AgencyProfile, UpdateAgencyProfilePayload } from '@/
 /**
  * Saves the agency profile, replacing every editable field. Returns the saved profile, which the
  * API may have tidied (e.g. duplicate destinations dropped). Anything it rejects comes back as
- * `errors`.
+ * `errors`. Refreshes the page in the same response, so the sidebar shows a renamed agency.
  */
 export async function updateAgencyProfileAction(
   payload: UpdateAgencyProfilePayload,
 ): Promise<ActionResult<AgencyProfile>> {
   try {
-    return { success: true, data: await agencyService.updateProfile(payload) };
+    const profile = await agencyService.updateProfile(payload);
+    refresh();
+    return { success: true, data: profile };
   } catch (err) {
     if (err instanceof ApiError) {
       return { success: false, errors: err.messages };

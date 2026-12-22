@@ -5,13 +5,14 @@ import { MOCK_TOURS } from '../TourCard/TourCard.mocks';
 import { MOCK_FILTER_OPTIONS } from './Tours.mocks';
 import { TOURS } from '@/constants/strings';
 import type { TourPage, TourSearch } from '@/constants/types';
-import { publishTourAction } from '@/actions/tours';
+import { deleteTourAction, publishTourAction } from '@/actions/tours';
 
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace, refresh }) }));
 
-vi.mock('@/actions/tours', () => ({ publishTourAction: vi.fn() }));
+vi.mock('@/actions/tours', () => ({ deleteTourAction: vi.fn(), publishTourAction: vi.fn() }));
 
 const showNotification = vi.fn();
 vi.mock('@/providers/NotificationProvider', () => ({
@@ -77,6 +78,7 @@ describe('ToursContent', () => {
   beforeEach(() => {
     push.mockClear();
     replace.mockClear();
+    refresh.mockClear();
     showNotification.mockClear();
     vi.mocked(publishTourAction).mockReset();
     vi.useFakeTimers();
@@ -247,6 +249,68 @@ describe('ToursContent', () => {
         'error',
       );
       expect(dialog()).not.toBeInTheDocument();
+    });
+  });
+
+  describe('deleting a draft', () => {
+    const tour = MOCK_TOURS.find(({ status }) => status === 'draft')!;
+    // Delete sits in the card's ⋮ menu
+    const pickDelete = () => {
+      fireEvent.click(screen.getByRole('button', { name: `${TOURS.MORE_ACTIONS} ${tour.title}` }));
+      fireEvent.click(screen.getByRole('menuitem', { name: TOURS.DELETE }));
+    };
+    const dialog = () => screen.queryByRole('alertdialog', { name: TOURS.DELETE_TITLE });
+    const confirm = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: TOURS.DELETE_CONFIRM }));
+      });
+
+    beforeEach(() => vi.mocked(deleteTourAction).mockReset());
+
+    it('asks for confirmation and keeps the draft on Cancel', async () => {
+      await renderTours();
+      pickDelete();
+      expect(dialog()).toHaveTextContent(tour.title);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(dialog()).not.toBeInTheDocument();
+      expect(deleteTourAction).not.toHaveBeenCalled();
+    });
+
+    it('deletes the confirmed draft, reports it and reloads the list', async () => {
+      vi.mocked(deleteTourAction).mockResolvedValue({ success: true, data: undefined });
+      await renderTours();
+      pickDelete();
+      await confirm();
+
+      expect(deleteTourAction).toHaveBeenCalledWith(tour.id);
+      expect(showNotification).toHaveBeenCalledWith(TOURS.DELETED, tour.title, 'success');
+      expect(refresh).toHaveBeenCalled();
+      expect(dialog()).not.toBeInTheDocument();
+    });
+
+    it('shows the API’s error when the delete fails', async () => {
+      vi.mocked(deleteTourAction).mockResolvedValue({
+        success: false,
+        errors: ['Tour has bookings'],
+      });
+      await renderTours();
+      pickDelete();
+      await confirm();
+
+      expect(showNotification).toHaveBeenCalledWith('Error!', 'Tour has bookings', 'error');
+      expect(refresh).not.toHaveBeenCalled();
+      expect(dialog()).not.toBeInTheDocument();
+    });
+
+    it('steps back a page after deleting the last tour on a later page', async () => {
+      vi.mocked(deleteTourAction).mockResolvedValue({ success: true, data: undefined });
+      await renderTours({ tours: [tour], page: 3, total: 25, pageCount: 3 });
+      pickDelete();
+      await confirm();
+
+      expect(replace).toHaveBeenCalledWith('/tours?page=2', { scroll: false });
+      expect(refresh).not.toHaveBeenCalled();
     });
   });
 });

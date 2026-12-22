@@ -119,21 +119,44 @@ describe('TourCard', () => {
     expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument();
   });
 
-  it('has no delete action: tours are deleted from their details screen', () => {
-    render(<TourCard tour={{ ...tour, status: 'draft' }} onPublish={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
+  const openMenu = () =>
+    fireEvent.click(screen.getByRole('button', { name: `${TOURS.MORE_ACTIONS} ${tour.title}` }));
+
+  const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+
+  it.each([
+    ['draft', [TOURS.DUPLICATE, TOURS.DELETE]],
+    ['published', [TOURS.DUPLICATE]],
+    ['ongoing', [TOURS.DUPLICATE]],
+    ['completed', [TOURS.DUPLICATE]],
+  ] as const)('shows the %s actions in the menu', (status, expected) => {
+    render(<TourCard tour={{ ...tour, status }} onDelete={vi.fn()} />);
+    openMenu();
+    expect(menuItems()).toEqual(expected);
   });
 
-  it('calls onDuplicate with the tour', () => {
-    const onDuplicate = vi.fn<(tour: Tour) => void>();
-    render(<TourCard tour={tour} onDuplicate={onDuplicate} />);
+  it('calls onDelete with a draft', () => {
+    const onDelete = vi.fn<(tour: Tour) => void>();
+    const draft = { ...tour, status: 'draft' as const };
+    render(<TourCard tour={draft} onDelete={onDelete} />);
 
-    fireEvent.click(screen.getByRole('button', { name: `Duplicate ${tour.title}` }));
-    expect(onDuplicate).toHaveBeenCalledWith(tour);
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: TOURS.DELETE }));
+    expect(onDelete).toHaveBeenCalledWith(draft);
   });
 
-  it('hides Duplicate without onDuplicate', () => {
+  it('leaves Delete out without onDelete', () => {
+    render(<TourCard tour={{ ...tour, status: 'draft' }} />);
+    openMenu();
+    expect(menuItems()).toEqual([TOURS.DUPLICATE]);
+  });
+
+  it('links Duplicate to the duplicate tour page', () => {
     render(<TourCard tour={tour} />);
-    expect(screen.queryByRole('button', { name: /Duplicate/ })).not.toBeInTheDocument();
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: TOURS.DUPLICATE })).toHaveAttribute(
+      'href',
+      '/tours/1/duplicate',
+    );
   });
 });

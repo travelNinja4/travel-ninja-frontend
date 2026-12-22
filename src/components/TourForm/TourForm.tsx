@@ -12,6 +12,8 @@
  *                       exclusions only shrink, the itinerary keeps its days,
  *                       capacity stays at or above the booked seats, and the
  *                       photos are disabled when media can't change
+ *   duplicate           filled from another tour (`duplicate`), with empty dates
+ *                       and the create actions: it's saved as a new tour
  *
  *   phone / tablet  cards stacked, Schedule & pricing below the main cards
  *   desktop+        Basics, Cover & gallery, Itinerary and Inclusions & policy on the left,
@@ -44,8 +46,14 @@ import { Info } from 'lucide-react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TOUR_BASICS, TOUR_FORM, TOUR_POLICIES, TOUR_STATUS_LABEL } from '@/constants/strings';
-import type { MetaOption, TourDetails, TourFormValues, TourStatus } from '@/constants/types';
-import { toTourFormValues, withCategory } from '@/utils/tourForm';
+import type {
+  MetaOption,
+  TourDetails,
+  TourDuplicate,
+  TourFormValues,
+  TourStatus,
+} from '@/constants/types';
+import { toDuplicateFormValues, toTourFormValues, withCategory } from '@/utils/tourForm';
 import Typography from '../Typography';
 import Button from '../Button';
 import PageHeader from '../PageHeader';
@@ -90,6 +98,12 @@ export interface TourFormProps {
   tour?: TourDetails;
 
   /**
+   * Another tour to start a new one from (GET /agency/tours/{id}/duplicate). Fills the form and
+   * keeps the create actions. Ignored with `tour`.
+   */
+  duplicate?: TourDuplicate;
+
+  /**
    * Called with the valid form values and the status the tour is saved with
    * (the tour's own status when updating a live tour). The fields and buttons are disabled
    * until the returned promise settles.
@@ -97,18 +111,19 @@ export interface TourFormProps {
   onSave?: (values: TourFormValues, status: TourStatus) => void | Promise<void>;
 }
 
-export default function TourForm({ categories, tour, onSave }: TourFormProps) {
+export default function TourForm({ categories, tour, duplicate, onSave }: TourFormProps) {
   const basicsTitleId = useId();
   const policiesTitleId = useId();
 
   // A saved tour's category may no longer be active; add it so its field isn't blank
+  const sourceCategory = (tour ?? duplicate)?.category ?? undefined;
   const categoryOptions = useMemo(
     () =>
-      withCategory(categories, tour?.category).map(({ id, label }) => ({
+      withCategory(categories, sourceCategory).map(({ id, label }) => ({
         value: String(id),
         label,
       })),
-    [categories, tour?.category],
+    [categories, sourceCategory],
   );
 
   // A live tour's rules (editRules of GET /agency/tours/{id}); drafts and new tours have none
@@ -122,7 +137,11 @@ export default function TourForm({ categories, tour, onSave }: TourFormProps) {
   const restrictions = rules?.restrictions ?? {};
 
   // Read once, like useForm's defaultValues
-  const [defaultValues] = useState(() => (tour ? toTourFormValues(tour) : DEFAULT_VALUES));
+  const [defaultValues] = useState(() => {
+    if (tour) return toTourFormValues(tour);
+    if (duplicate) return toDuplicateFormValues(duplicate);
+    return DEFAULT_VALUES;
+  });
   const [schema] = useState(() => (tour && rules ? withEditRules(tour) : tourFormSchema));
   const methods = useForm<TourFormValues>({
     resolver: zodResolver(schema),
@@ -218,11 +237,19 @@ export default function TourForm({ categories, tour, onSave }: TourFormProps) {
         onSubmit={save(tour?.status ?? 'published')}
       >
         <PageHeader
-          title={tour ? TOUR_FORM.EDIT_TITLE : TOUR_FORM.CREATE_TITLE}
+          title={
+            tour
+              ? TOUR_FORM.EDIT_TITLE
+              : duplicate
+                ? TOUR_FORM.DUPLICATE_TITLE
+                : TOUR_FORM.CREATE_TITLE
+          }
           description={
             tour
               ? `${tour.title} · ${TOUR_STATUS_LABEL[tour.status]}`
-              : TOUR_FORM.CREATE_DESCRIPTION
+              : duplicate
+                ? TOUR_FORM.DUPLICATE_DESCRIPTION
+                : TOUR_FORM.CREATE_DESCRIPTION
           }
           actions={
             tour && tour.status !== 'draft' ? (
