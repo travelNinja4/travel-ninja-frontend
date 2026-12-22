@@ -4,19 +4,13 @@ import { FormProvider, useForm } from 'react-hook-form';
 import type { TourSchedule } from '@/constants/types';
 import SchedulePricing from './SchedulePricing';
 
-const GUIDES = [
-  { value: 'arjun', label: 'Arjun Mehta' },
-  { value: 'priya', label: 'Priya Nair' },
-  { value: 'rahul', label: 'Rahul Sharma' },
-];
-
 const FILLED: TourSchedule = {
   durationDays: 3,
   departureDate: '2026-11-20',
   returnDate: '2026-11-22',
   price: 15000,
   capacity: 12,
-  guide: 'arjun',
+  guide: 'Arjun Mehta',
 };
 
 type FormParams = {
@@ -55,9 +49,6 @@ const meta = {
       </FormDecorator>
     ),
   ],
-  args: {
-    guides: GUIDES,
-  },
 } satisfies Meta<typeof SchedulePricing>;
 
 export default meta;
@@ -73,11 +64,19 @@ export const WithErrors: Story = {
   parameters: {
     form: {
       defaultValues: { ...FILLED, guide: '' },
-      errors: { price: 'Enter a price per person', guide: 'Pick a guide' },
+      errors: { price: 'Enter a price per person', guide: 'Enter the guide’s name' },
     },
   },
 };
 
 export const Disabled: Story = {
   args: { disabled: true },
+};
+
+/** A published tour: its dates and duration are locked, and 12 seats are booked */
+export const LiveTour: Story = {
+  args: {
+    locked: new Set(['durationDays', 'departureDate', 'returnDate']),
+    minCapacity: 12,
+  },
 };

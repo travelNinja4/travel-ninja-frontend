@@ -1,14 +1,20 @@
 /**
  * One tour in the tours grid: cover image with the place on it, title and
  * status, destination, the departure / price / capacity / occupancy stats,
- * and the footer actions: Delete on the left; Duplicate and Edit on the
- * right. Only drafts can be edited, so other tours show View instead of Edit,
- * and published tours (live for guests) can't be deleted.
+ * and the footer: a "⋮" menu on the left, then the actions:
  *
- * It holds no state, so it renders in Server Components too (only the image
- * and the Edit / View link ship JavaScript). It is memoized, so in a client list
+ *   draft                Edit · Publish
+ *   published            View · Edit (some fields stay locked while it's live)
+ *   ongoing / completed  View (read-only)
+ *
+ * The ⋮ menu holds Duplicate, which opens the duplicate tour screen (nothing
+ * is saved until the agency saves it there), and on drafts Delete, which calls
+ * `onDelete`. Live and past tours can't be deleted, so they never show it.
+ *
+ * It holds no state, so it renders in Server Components too (only the image,
+ * the menu and the links ship JavaScript). It is memoized, so in a client list
  * a parent re-render (e.g. typing in a search box) skips cards whose `tour`,
- * `onDuplicate` and `onDelete` didn't change — keep the callbacks stable with
+ * `onPublish` and `onDelete` didn't change — keep the callbacks stable with
  * useCallback.
  *
  * @example
@@ -22,8 +28,9 @@
  */
 
 import { memo } from 'react';
-import { MapPin, Trash2 } from 'lucide-react';
+import { Copy, MapPin, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
+import ActionMenu, { type ActionMenuItem } from '../ActionMenu/ActionMenu';
 import AppLink from '../AppLink';
 import Image from '../Image';
 import StatusBadge from '../StatusBadge';
@@ -31,6 +38,7 @@ import Typography from '../Typography';
 import { ROUTES, TOURS, TOUR_STATUS_LABEL } from '@/constants/strings';
 import type { Tour } from '@/constants/types';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { canEditTour } from '@/utils/tourForm';
 import styles from './TourCard.module.scss';
 
 /**
@@ -56,13 +64,14 @@ interface TourCardProps {
   preload?: boolean;
 
   /**
-   * Called with the tour when Duplicate is clicked. Duplicate is hidden without it.
+   * Called with the tour when Publish is clicked. Publish shows on drafts only, and is hidden
+   * without it.
    */
-  onDuplicate?: (tour: Tour) => void;
+  onPublish?: (tour: Tour) => void;
 
   /**
-   * Called with the tour when the delete icon is clicked. The icon is hidden without it,
-   * and on published tours.
+   * Called with the tour when Delete is picked from the ⋮ menu. Delete shows on drafts only, and
+   * is left out without it.
    */
   onDelete?: (tour: Tour) => void;
 
@@ -72,14 +81,32 @@ interface TourCardProps {
 /** `"Coorg, Karnataka"` -> `"Coorg"`, `"North Goa"` -> `"North Goa"` */
 const getPlace = (destination: string) => destination.split(',')[0].trim();
 
-function TourCard({ tour, preload = false, onDuplicate, onDelete, className }: TourCardProps) {
+function TourCard({ tour, preload = false, onPublish, onDelete, className }: TourCardProps) {
   const { id, title, destination, status, departureDate, price, capacity, bookedSeats } = tour;
   const hasBookings = bookedSeats !== undefined;
-  // Published and archived tours are live or past, so they open read-only
-  const open =
-    status === 'draft'
-      ? { label: TOURS.EDIT, href: `${ROUTES.TOURS}/${id}/edit` }
-      : { label: TOURS.VIEW, href: `${ROUTES.TOURS}/${id}` };
+  const isDraft = status === 'draft';
+  const viewHref = `${ROUTES.TOURS}/${id}`;
+  const actions = [
+    // A draft's details screen is one click away through the title
+    !isDraft && { label: TOURS.VIEW, href: viewHref },
+    canEditTour(status) && { label: TOURS.EDIT, href: `${viewHref}/edit` },
+  ].filter((action) => action !== false);
+
+  const menuItems: ActionMenuItem[] = [
+    {
+      label: TOURS.DUPLICATE,
+      icon: <Copy size={16} strokeWidth={1.75} />,
+      href: `${ROUTES.TOURS}/${id}/duplicate`,
+    },
+  ];
+  if (isDraft && onDelete) {
+    menuItems.push({
+      label: TOURS.DELETE,
+      icon: <Trash2 size={16} strokeWidth={1.75} />,
+      tone: 'danger',
+      onSelect: () => onDelete(tour),
+    });
+  }
 
   const stats = [
     { label: TOURS.DEPARTURE, value: formatDate(departureDate) },
@@ -119,7 +146,9 @@ function TourCard({ tour, preload = false, onDuplicate, onDelete, className }: T
             truncation="lineClamp-2"
             className={styles.title}
           >
-            {title}
+            <AppLink href={viewHref} className={styles.titleLink}>
+              {title}
+            </AppLink>
           </Typography>
           <StatusBadge status={status} className={styles.status}>
             {TOUR_STATUS_LABEL[status] ?? status}
@@ -147,32 +176,28 @@ function TourCard({ tour, preload = false, onDuplicate, onDelete, className }: T
 
       {/* The tour name is part of each action's accessible name, so a list of them stays distinguishable */}
       <div className={styles.footer}>
-        {onDelete && status !== 'published' && (
-          <button
-            type="button"
-            aria-label={`${TOURS.DELETE} ${title}`}
-            title={TOURS.DELETE}
-            className={styles.delete}
-            onClick={() => onDelete(tour)}
-          >
-            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        )}
-
+        <ActionMenu items={menuItems} label={`${TOURS.MORE_ACTIONS} ${title}`} />
         <div className={styles.actions}>
-          {onDuplicate && (
+          {actions.map(({ label, href }) => (
+            <AppLink
+              key={label}
+              href={href}
+              aria-label={`${label} ${title}`}
+              className={styles.edit}
+            >
+              {label}
+            </AppLink>
+          ))}
+          {isDraft && onPublish && (
             <button
               type="button"
-              aria-label={`${TOURS.DUPLICATE} ${title}`}
-              className={styles.duplicate}
-              onClick={() => onDuplicate(tour)}
+              aria-label={`${TOURS.PUBLISH} ${title}`}
+              className={styles.publish}
+              onClick={() => onPublish(tour)}
             >
-              {TOURS.DUPLICATE}
+              {TOURS.PUBLISH}
             </button>
           )}
-          <AppLink href={open.href} aria-label={`${open.label} ${title}`} className={styles.edit}>
-            {open.label}
-          </AppLink>
         </div>
       </div>
     </article>

@@ -1,0 +1,575 @@
+@use '../../styles/mixins' as *;
+
+/**
+------------------------------------------------------
+styles specific to the TourView component (tour details screen)
+
+  page
+    header
+      phone    title + status, meta lines, then the actions
+               sharing a full-width row (44px touch targets)
+      tablet+  heading on the left, actions on the right
+    cover      16:9 on phones, 21:9 from tablet, 3:1 from desktop
+    layout
+      phone / tablet  summary, then the main cards, stacked
+      desktop         main cards | summary column (18–24rem), sticky
+      wide            main cards | summary column (20–26rem)
+
+  cards: About, Itinerary (timeline with a numbered dot per day),
+         Inclusions & policy (two lists side by side from tablet),
+         Gallery (2 / 3 / 4 columns of 4:3 tiles)
+
+TourViewSkeleton reuses .page, .cover, .layout and .card so the
+loading state has the same shape as the loaded screen.
+------------------------------------------------------
+**/
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 120rem;
+  margin-inline: auto;
+
+  @include respond-to(tablet) {
+    gap: var(--space-6);
+  }
+}
+
+/* -----------------------------
+  Header
+----------------------------- */
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  @include respond-to(tablet) {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+// Phones: the actions share the row (Delete as a square icon button); tablet+: sized to their content
+.actions {
+  display: flex;
+  gap: var(--space-3);
+
+  > * {
+    flex: 1 1 0;
+  }
+
+  > .deleteAction {
+    flex: 0 0 2.75rem;
+  }
+
+  @include respond-to(tablet) {
+    flex-shrink: 0;
+
+    > *,
+    > .deleteAction {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+%action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.primaryAction {
+  @extend %action;
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+
+  &:hover {
+    background-color: var(--color-brand-hover);
+  }
+}
+
+.secondaryAction {
+  @extend %action;
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+
+  &:hover {
+    border-color: var(--color-border-hover);
+    background-color: var(--color-surface-hover);
+  }
+}
+
+// Destructive, so it stays quiet until hovered: an icon on phones, icon and label from tablet
+.deleteAction {
+  @extend %action;
+  padding-inline: 0;
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+
+  &:hover {
+    border-color: var(--color-danger);
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger);
+  }
+
+  @include respond-to(tablet) {
+    padding-inline: var(--space-4);
+  }
+}
+
+.deleteLabel {
+  display: none;
+
+  @include respond-to(tablet) {
+    display: inline;
+  }
+}
+
+/* -----------------------------
+  Cover
+----------------------------- */
+
+.cover {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background-color: var(--color-surface-muted);
+
+  @include respond-to(tablet) {
+    aspect-ratio: 21 / 9;
+  }
+
+  @include respond-to(desktop) {
+    aspect-ratio: 3 / 1;
+  }
+}
+
+.coverImage {
+  object-fit: cover;
+}
+
+/* -----------------------------
+  Layout
+----------------------------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+
+  @include respond-to(tablet) {
+    gap: var(--space-6);
+  }
+
+  @include respond-to(desktop) {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  }
+
+  @include respond-to(wide) {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    gap: var(--space-8);
+  }
+}
+
+.main,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+
+  @include respond-to(tablet) {
+    gap: var(--space-6);
+  }
+}
+
+// The summary leads while the cards are stacked; the DOM keeps the desktop order
+.aside {
+  order: -1;
+
+  @include respond-to(desktop) {
+    order: 0;
+
+    // Sticky only when it fits, so its last rows are never hidden
+    @media (min-height: 40rem) {
+      position: sticky;
+      top: var(--space-6);
+    }
+  }
+}
+
+/* -----------------------------
+  Cards
+----------------------------- */
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+}
+
+.cardHeader {
+  margin: 0;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+
+  @include respond-to(tablet) {
+    padding-inline: var(--space-5);
+  }
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4);
+
+  @include respond-to(tablet) {
+    padding: var(--space-5);
+  }
+}
+
+// Keeps the line breaks typed in the form
+.prose {
+  margin: 0;
+  color: var(--color-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* -----------------------------
+  Itinerary timeline
+----------------------------- */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+
+  // The line joining each day's dot to the next
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 2rem;
+    bottom: 0;
+    left: calc(1rem - 1px);
+    width: 2px;
+    background-color: var(--color-border);
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  @include respond-to(tablet) {
+    gap: var(--space-4);
+  }
+}
+
+.dayMarker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: var(--color-brand-subtle);
+  color: var(--color-brand);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: var(--space-1);
+}
+
+.dayLabel {
+  color: var(--color-text-secondary);
+}
+
+.dayTitle {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* -----------------------------
+  Inclusions & policy
+----------------------------- */
+
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+
+  @include respond-to(tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.listGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.listTitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* -----------------------------
+  Gallery
+----------------------------- */
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include respond-to(tablet) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  @include respond-to(desktop) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background-color: var(--color-surface-muted);
+}
+
+.photoLink {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--shadow-focus);
+  }
+}
+
+.photoImage {
+  object-fit: cover;
+  transition: transform 0.2s ease;
+
+  .photoLink:hover & {
+    transform: scale(1.03);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* -----------------------------
+  Summary
+----------------------------- */
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+
+  // A row per value in the narrow side column, reading label | value
+  @include respond-to(desktop) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+.summaryRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+
+  @include respond-to(desktop) {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-border-subtle);
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    &:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+  }
+}
+
+.summaryLabel {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.summaryValue {
+  margin: 0;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+
+  @include respond-to(desktop) {
+    text-align: right;
+  }
+}
+
+.updated {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* -----------------------------
+  Skeleton
+----------------------------- */
+
+.skeletonBlock {
+  border-radius: 8px;
+  background-color: var(--color-surface-muted);
+  animation: pulse 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.skeletonTitle {
+  width: min(24rem, 80%);
+  height: 2.25rem;
+}
+
+.skeletonLine {
+  width: min(16rem, 60%);
+  height: 1.25rem;
+}
+
+.skeletonText {
+  height: 1rem;
+
+  &:last-child {
+    width: 70%;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

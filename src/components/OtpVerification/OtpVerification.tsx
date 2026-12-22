@@ -1,7 +1,7 @@
 /**
- * OTP verification form for an email address or mobile number: heading, the
- * contact the code went to, a 6-box code input, submit, and resend with a
- * cooldown. The same form serves both steps; only the copy changes.
+ * Email OTP verification form, the last step of registration: heading, the
+ * email the code went to, a 6-box code input, submit, and resend with a
+ * cooldown.
  *
  * Layout (brand + side banner) comes from the page via `AuthLayout`.
  * Verifying is the caller's job (`onSubmit`); resending calls `sendOtpAction`.
@@ -13,7 +13,6 @@
  * export default function Example() {
  *   return (
  *     <OtpVerification
- *       otpType="email"
  *       contact={{ email: 'ops@wanderlytravels.example' }}
  *       changeContactHref="/create-account"
  *       onSubmit={({ otpCode }) => console.log(otpCode)}
@@ -27,7 +26,7 @@
 import { FormEvent, useEffect, useId, useState, useTransition } from 'react';
 import { sendOtpAction } from '@/actions/auth';
 import { NOTIFICATION_TYPES, STRINGS } from '@/constants/strings';
-import { OtpProps, OtpType, PendingVerification } from '@/constants/types';
+import { OtpProps, PendingVerification } from '@/constants/types';
 import { useNotification } from '@/providers/NotificationProvider';
 import AppLink from '../AppLink';
 import Button from '../Button';
@@ -40,24 +39,16 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 /**
  * Define the props available for the OtpVerification component.
- * Callers render it with `key={otpType}` when switching steps so the code and cooldown reset.
  */
 interface OtpVerificationProps {
   /**
-   * Which contact is being verified.
-   *
-   * @default 'email'
-   */
-  otpType?: OtpType;
-
-  /**
-   * The email / phone number the code was sent to, shown to the user.
+   * The email the code was sent to, shown to the user.
    * Read on the server from the pending-verification cookie and passed down by the page.
    */
   contact?: PendingVerification;
 
   /**
-   * Where "Change email" / "Change mobile number" leads. The link is hidden when not set.
+   * Where "Change email" leads. The link is hidden when not set.
    */
   changeContactHref?: string;
 
@@ -75,7 +66,6 @@ interface OtpVerificationProps {
 }
 
 export default function OtpVerification({
-  otpType = 'email',
   contact,
   changeContactHref,
   onSubmit,
@@ -87,9 +77,6 @@ export default function OtpVerification({
   const [cooldown, setCooldown] = useState(0);
   const [isResending, startResend] = useTransition();
   const errorId = useId();
-
-  const isEmail = otpType === STRINGS.EMAIL;
-  const contactValue = (isEmail ? contact?.email : contact?.phoneNumber) ?? '';
 
   // One tick per second while the resend cooldown runs
   useEffect(() => {
@@ -109,12 +96,12 @@ export default function OtpVerification({
       setError(STRINGS.ENTER_COMPLETE_CODE);
       return;
     }
-    onSubmit?.({ otpCode: code, otpType });
+    onSubmit?.({ otpCode: code });
   };
 
   const handleResend = () => {
     startResend(async () => {
-      const result = await sendOtpAction(otpType);
+      const result = await sendOtpAction();
       if (!result.success) {
         result.errors.forEach((errMsg) => {
           showNotification(STRINGS.ERROR, errMsg, NOTIFICATION_TYPES.ERROR);
@@ -132,14 +119,14 @@ export default function OtpVerification({
     <div data-testid="OtpVerificationTest" className={styles.otpVerification}>
       <header className={styles.header}>
         <Heading2 tag="h1" className={styles.title}>
-          {isEmail ? STRINGS.VERIFY_YOUR_EMAIL : STRINGS.VERIFY_YOUR_MOBILE_NUMBER}
+          {STRINGS.VERIFY_YOUR_EMAIL}
         </Heading2>
         <BodyLg className={styles.description}>
-          {STRINGS.ENTER_CODE_SENT_TO} <strong className={styles.contact}>{contactValue}</strong>.
+          {STRINGS.ENTER_CODE_SENT_TO} <strong className={styles.contact}>{contact?.email}</strong>.
         </BodyLg>
         {changeContactHref && (
           <AppLink href={changeContactHref} replace className={styles.link}>
-            {isEmail ? STRINGS.CHANGE_EMAIL : STRINGS.CHANGE_MOBILE_NUMBER}
+            {STRINGS.CHANGE_EMAIL}
           </AppLink>
         )}
       </header>

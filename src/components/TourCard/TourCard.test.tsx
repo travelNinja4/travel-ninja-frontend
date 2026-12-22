@@ -62,53 +62,101 @@ describe('TourCard', () => {
     expect(screen.getByTestId('ImageTest')).toHaveAttribute('src', FALLBACK_IMAGE_SRC);
   });
 
-  it('links a draft’s Edit to the tour edit page', () => {
+  const linkNames = () =>
+    screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('aria-label'))
+      .filter(Boolean);
+
+  it('offers a draft Edit, its details being one click away through the title', () => {
     render(<TourCard tour={{ ...tour, status: 'draft' }} />);
     expect(screen.getByRole('link', { name: `${TOURS.EDIT} ${tour.title}` })).toHaveAttribute(
       'href',
       '/tours/1/edit',
     );
-    expect(screen.queryByRole('link', { name: /^View/ })).not.toBeInTheDocument();
+    expect(linkNames()).toEqual([`${TOURS.EDIT} ${tour.title}`]);
   });
 
-  it.each(['published', 'archived'] as const)('shows View instead of Edit when %s', (status) => {
-    render(<TourCard tour={{ ...tour, status }} />);
+  it('offers a published tour View and Edit', () => {
+    render(<TourCard tour={{ ...tour, status: 'published' }} />);
+    expect(linkNames()).toEqual([`${TOURS.VIEW} ${tour.title}`, `${TOURS.EDIT} ${tour.title}`]);
     expect(screen.getByRole('link', { name: `${TOURS.VIEW} ${tour.title}` })).toHaveAttribute(
       'href',
       '/tours/1',
     );
-    expect(screen.queryByRole('link', { name: /^Edit/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: `${TOURS.EDIT} ${tour.title}` })).toHaveAttribute(
+      'href',
+      '/tours/1/edit',
+    );
   });
 
-  it('calls onDelete with the tour', () => {
+  it.each(['ongoing', 'completed'] as const)('offers only View when %s', (status) => {
+    render(<TourCard tour={{ ...tour, status }} />);
+    expect(linkNames()).toEqual([`${TOURS.VIEW} ${tour.title}`]);
+  });
+
+  it('links the title to the tour details screen', () => {
+    render(<TourCard tour={tour} />);
+    expect(screen.getByRole('link', { name: tour.title })).toHaveAttribute('href', '/tours/1');
+  });
+
+  it('calls onPublish with a draft', () => {
+    const onPublish = vi.fn<(tour: Tour) => void>();
+    const draft = { ...tour, status: 'draft' as const };
+    render(<TourCard tour={draft} onPublish={onPublish} />);
+
+    fireEvent.click(screen.getByRole('button', { name: `${TOURS.PUBLISH} ${tour.title}` }));
+    expect(onPublish).toHaveBeenCalledWith(draft);
+  });
+
+  it.each(['published', 'ongoing', 'completed'] as const)('hides Publish when %s', (status) => {
+    render(<TourCard tour={{ ...tour, status }} onPublish={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument();
+  });
+
+  it('hides Publish without onPublish', () => {
+    render(<TourCard tour={{ ...tour, status: 'draft' }} />);
+    expect(screen.queryByRole('button', { name: /^Publish/ })).not.toBeInTheDocument();
+  });
+
+  const openMenu = () =>
+    fireEvent.click(screen.getByRole('button', { name: `${TOURS.MORE_ACTIONS} ${tour.title}` }));
+
+  const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+
+  it.each([
+    ['draft', [TOURS.DUPLICATE, TOURS.DELETE]],
+    ['published', [TOURS.DUPLICATE]],
+    ['ongoing', [TOURS.DUPLICATE]],
+    ['completed', [TOURS.DUPLICATE]],
+  ] as const)('shows the %s actions in the menu', (status, expected) => {
+    render(<TourCard tour={{ ...tour, status }} onDelete={vi.fn()} />);
+    openMenu();
+    expect(menuItems()).toEqual(expected);
+  });
+
+  it('calls onDelete with a draft', () => {
     const onDelete = vi.fn<(tour: Tour) => void>();
     const draft = { ...tour, status: 'draft' as const };
     render(<TourCard tour={draft} onDelete={onDelete} />);
 
-    fireEvent.click(screen.getByRole('button', { name: `${TOURS.DELETE} ${tour.title}` }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: TOURS.DELETE }));
     expect(onDelete).toHaveBeenCalledWith(draft);
   });
 
-  it('hides the delete icon on a published tour', () => {
-    render(<TourCard tour={{ ...tour, status: 'published' }} onDelete={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
+  it('leaves Delete out without onDelete', () => {
+    render(<TourCard tour={{ ...tour, status: 'draft' }} />);
+    openMenu();
+    expect(menuItems()).toEqual([TOURS.DUPLICATE]);
   });
 
-  it('hides the delete icon without onDelete', () => {
+  it('links Duplicate to the duplicate tour page', () => {
     render(<TourCard tour={tour} />);
-    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
-  });
-
-  it('calls onDuplicate with the tour', () => {
-    const onDuplicate = vi.fn<(tour: Tour) => void>();
-    render(<TourCard tour={tour} onDuplicate={onDuplicate} />);
-
-    fireEvent.click(screen.getByRole('button', { name: `Duplicate ${tour.title}` }));
-    expect(onDuplicate).toHaveBeenCalledWith(tour);
-  });
-
-  it('hides Duplicate without onDuplicate', () => {
-    render(<TourCard tour={tour} />);
-    expect(screen.queryByRole('button', { name: /Duplicate/ })).not.toBeInTheDocument();
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: TOURS.DUPLICATE })).toHaveAttribute(
+      'href',
+      '/tours/1/duplicate',
+    );
   });
 });

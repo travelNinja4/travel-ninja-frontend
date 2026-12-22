@@ -1,5 +1,5 @@
 import type { NotificationType } from '@/providers/NotificationProvider';
-import type { TourStatus } from './types';
+import type { BookingStatus, TourStatus } from './types';
 
 export const STRINGS = {
   APP_NAME: 'TravelNinja',
@@ -17,8 +17,23 @@ export const STRINGS = {
   AGENCY_NAME_PLACEHOLDER: 'Wanderly Travels',
   CONTACT_PERSON_NAME: 'Contact person’s name',
   FULL_NAME_PLACEHOLDER: 'Full name',
-  COUNTRY: 'Country',
-  SELECT_COUNTRY: 'Select country',
+  ADDRESS: 'Address',
+  ADDRESS_PLACEHOLDER: 'House / flat no., building, street, area and landmark',
+  STATE: 'State',
+  SELECT_STATE: 'Select state',
+  DISTRICT: 'District',
+  SELECT_DISTRICT: 'Select district',
+  SELECT_STATE_FIRST: 'Pick a state first',
+  CITY: 'City',
+  CITY_PLACEHOLDER: 'City or town',
+  PIN_CODE: 'PIN code',
+  PAN: 'PAN',
+  PAN_PLACEHOLDER: 'ABCDE1234F',
+  PAN_NAME: 'Name as on PAN',
+  PAN_NAME_PLACEHOLDER: 'Exactly as printed on the PAN card',
+  GSTIN: 'GSTIN',
+  GSTIN_PLACEHOLDER: '29ABCDE1234F1Z5',
+  GSTIN_HINT: 'Optional. Add it if your agency is GST-registered.',
   BUSINESS_EMAIL: 'Business email',
   MOBILE_NUMBER: 'Mobile number',
   ENTER_EMAIL: 'Enter email',
@@ -34,17 +49,13 @@ export const STRINGS = {
     'Reset your password to regain access to your tours, bookings, and payouts.',
   VERIFICATION_BANNER_HEADER: 'Secure onboarding',
   VERIFICATION_BANNER_SUB_TEXT:
-    'We verify business email and mobile so guests can trust who they’re booking with.',
-  EMAIL: 'email',
-  MOBILE: 'mobile',
+    'We verify your business email so guests can trust who they’re booking with.',
   VERIFICATION: 'Verification',
   VERIFICATION_CODE: 'Verification code',
   VERIFY_YOUR_EMAIL: 'Verify your email',
-  VERIFY_YOUR_MOBILE_NUMBER: 'Verify your mobile number',
   ENTER_CODE_SENT_TO: 'Enter the 6-digit code sent to',
   ENTER_COMPLETE_CODE: 'Enter all 6 digits of the code.',
   CHANGE_EMAIL: 'Change email',
-  CHANGE_MOBILE_NUMBER: 'Change mobile number',
   VERIFY_AND_CONTINUE: 'Verify and continue',
   DIDNT_RECEIVE_CODE: 'Didn’t receive a code?',
   RESEND_CODE: 'Resend code',
@@ -129,7 +140,12 @@ export const ROUTES = {
   REVENUE: '/insights/revenue',
   SETTINGS: '/settings',
   BILLING: '/billing',
+  AGENCY_PROFILE: '/agency-profile',
 } as const;
+
+export const NOTIFICATION = {
+  DISMISS: 'Dismiss notification',
+};
 
 export const NOTIFICATION_TYPES: Record<string, NotificationType> = {
   SUCCESS: 'success',
@@ -156,6 +172,7 @@ export const NAV_ITEM = {
   REVIEWS: 'Reviews',
   TOUR_PERFORMANCE: 'Tour performance',
   REVENUE: 'Revenue',
+  AGENCY_PROFILE: 'Agency profile',
   SETTINGS: 'Settings',
   BILLING: 'Billing & payouts',
 };
@@ -229,14 +246,101 @@ export const TOURS = {
   EDIT: 'Edit',
   VIEW: 'View',
   DUPLICATE: 'Duplicate',
+  MORE_ACTIONS: 'More actions for',
   DELETE: 'Delete',
   DELETE_TITLE: 'Delete this tour?',
   DELETE_DESCRIPTION: 'will be removed with its itinerary and photos. This can’t be undone.',
   DELETE_CONFIRM: 'Delete tour',
   DELETED: 'Tour deleted',
   DELETE_FAILED: 'We couldn’t delete this tour',
+  PUBLISH: 'Publish',
+  PUBLISH_TITLE: 'Publish this tour?',
+  PUBLISH_DESCRIPTION: 'will go live, and guests will be able to find and book it.',
+  PUBLISH_CONFIRM: 'Publish tour',
+  PUBLISHED: 'Tour published',
+  PUBLISH_FAILED: 'We couldn’t publish this tour',
   // Shown for a value the API hasn't sent
   NOT_AVAILABLE: '—',
+};
+
+/** The read-only tour details screen */
+export const TOUR_VIEW = {
+  LOADING: 'Loading tour',
+  EDIT: 'Edit tour',
+  VIEW_BOOKINGS: 'View bookings',
+  COVER: 'Cover image',
+  ABOUT: 'About this tour',
+  NO_DESCRIPTION: 'No description added.',
+  ITINERARY: 'Itinerary',
+  NO_ITINERARY: 'No itinerary days added.',
+  DAY: 'Day',
+  INCLUSIONS_TITLE: 'Inclusions & policy',
+  INCLUDED: 'Included',
+  EXCLUDED: 'Not included',
+  NOTHING_LISTED: 'Nothing listed.',
+  CANCELLATION: 'Cancellation policy',
+  NO_CANCELLATION: 'No cancellation policy added.',
+  GALLERY: 'Gallery',
+  NO_PHOTOS: 'No gallery photos yet.',
+  PHOTO: 'Gallery photo',
+  OPEN_PHOTO: 'Open gallery photo',
+  SUMMARY: 'Schedule & pricing',
+  DEPARTURE: 'Departure',
+  RETURN: 'Return',
+  DURATION: 'Duration',
+  PRICE: 'Price per guest',
+  CAPACITY: 'Seats',
+  BOOKED: 'Booked',
+  GUIDE: 'Guide',
+  CATEGORY: 'Category',
+  LAST_UPDATED: 'Last updated',
+  NOT_AVAILABLE: '—',
+};
+
+export const BOOKINGS = {
+  PAGE_TITLE: 'Bookings',
+  PAGE_DESCRIPTION: 'Open a tour to see who’s coming and confirm new requests.',
+  ALL_TOURS: 'All tours',
+  TOUR_FILTER: 'Filter by tour',
+  LOADING: 'Loading tours',
+  BOOKINGS: 'Bookings',
+  SEATS: 'Seats',
+  COLLECTED: 'Collected',
+  TO_CONFIRM: 'to confirm',
+  VIEW_BOOKINGS: 'View bookings',
+  DEPARTED: 'departed',
+  DEPARTS_TODAY: 'departs today',
+  TOMORROW: 'tomorrow',
+  IN: 'in',
+  DAYS: 'days',
+  SEATS_FILLED: 'seats filled',
+  TOUR_PAGE_DESCRIPTION: 'Confirm requests, track payments, and open guest details.',
+  SEARCH_PLACEHOLDER: 'Search reference or guest...',
+  ALL_STATUSES: 'All statuses',
+  STATUS_FILTER: 'Filter by status',
+  LIST_LABEL: 'Bookings',
+  REFERENCE: 'Reference',
+  CUSTOMER: 'Customer',
+  TOUR: 'Tour',
+  DEPARTURE: 'Departure',
+  TRAVELERS: 'Travelers',
+  AMOUNT: 'Amount',
+  STATUS: 'Status',
+  ACTIONS: 'Actions',
+  ACTIONS_FOR: 'Actions for',
+  LOADING_BOOKINGS: 'Loading bookings',
+  EMPTY_TITLE: 'No bookings yet',
+  EMPTY_DESCRIPTION: 'Guests who book this tour will show up here.',
+  NO_MATCHES_TITLE: 'No bookings match your filters',
+  NO_MATCHES_DESCRIPTION: 'Try a different reference, guest name or status.',
+  PAGE_EMPTY_TITLE: 'No bookings on this page',
+  PAGE_EMPTY_DESCRIPTION: 'Go back to an earlier page to see the bookings.',
+  LOAD_BOOKINGS_ERROR_TITLE: 'We couldn’t load these bookings',
+  // Shown for a value the API hasn't sent
+  NOT_AVAILABLE: '—',
+  LOAD_ERROR_TITLE: 'We couldn’t load your tours',
+  LOAD_ERROR_DESCRIPTION: 'Check your connection and try again.',
+  TRY_AGAIN: 'Try again',
 };
 
 export const CUSTOMERS = {
@@ -257,7 +361,7 @@ export const CUSTOMERS = {
   VIEW: 'View',
   DETAILS_TITLE: 'Customer details',
   EMAIL: 'Email',
-  PHONE: 'Phone',
+  MOBILE_NUMBER: 'Mobile number',
   LAST_TRIP_DATE: 'Last trip date',
   EMPTY_TITLE: 'No customers yet',
   EMPTY_DESCRIPTION: 'Guests show up here once they book one of your tours.',
@@ -277,6 +381,10 @@ export const TOUR_FORM = {
   CREATE_TITLE: 'Create tour',
   CREATE_DESCRIPTION: 'Build a departure guests can discover and book.',
   EDIT_TITLE: 'Edit tour',
+  DUPLICATE_TITLE: 'Duplicate tour',
+  LOADING: 'Loading tour',
+  DUPLICATE_DESCRIPTION:
+    'A copy of the tour with its photos. Pick new dates, then save it as a draft or publish it.',
   SAVE_DRAFT: 'Save draft',
   PUBLISH: 'Publish',
   UPDATE: 'Update',
@@ -285,14 +393,18 @@ export const TOUR_FORM = {
   UPDATED: 'Tour updated',
   NO_CHANGES: 'No changes to save',
   UPDATE_FAILED: 'We couldn’t update this tour',
+  LIVE_TITLE: 'This tour is live',
+  LIVE_DESCRIPTION:
+    'Guests can already book it, so some details, including the dates and the price, are locked.',
+  LOCKED_HINT: 'Locked while the tour is live',
+  ADD_ONLY_HINT: 'You can add items but not remove them while the tour is live',
+  REMOVE_ONLY_HINT: 'You can remove items but not add new ones while the tour is live',
+  WORDING_ONLY_HINT: 'Days can be reworded but not added or removed while the tour is live',
+  MIN_CAPACITY_HINT: 'seats are booked, so capacity can’t go lower',
+  KEEP_INCLUSIONS: 'Inclusions can’t be removed while the tour is live. Put back:',
+  NO_NEW_EXCLUSIONS: 'Exclusions can’t be added while the tour is live. Take out:',
+  SAME_DAYS: 'Keep the same number of days while the tour is live',
 };
-
-// Placeholder guides until the guides API is wired in
-export const TOUR_GUIDES = [
-  { value: 'arjun', label: 'Arjun Mehta' },
-  { value: 'priya', label: 'Priya Nair' },
-  { value: 'rahul', label: 'Rahul Sharma' },
-];
 
 export const TOUR_BASICS = {
   TITLE: 'Basics',
@@ -321,6 +433,12 @@ export const COVER_GALLERY = {
   INVALID_TYPE: 'Use a JPG, PNG or WebP image',
   TOO_LARGE: 'Images must be 5 MB or smaller',
   GALLERY_FULL: 'The gallery holds up to 10 photos',
+  COVER_REQUIRED: 'Add a cover image',
+  GALLERY_REQUIRED: 'Add at least one gallery photo',
+  UPLOAD_FAILED: 'We couldn’t upload this photo',
+  DELETE_FAILED: 'We couldn’t remove this photo',
+  /** Notification title when the tour saved but some photos didn't */
+  PHOTOS_FAILED: 'Tour saved, but some photos weren’t',
 };
 
 export const TOUR_POLICIES = {
@@ -330,6 +448,73 @@ export const TOUR_POLICIES = {
   CANCELLATION_POLICY: 'Cancellation policy',
 };
 
+export const AGENCY_PREVIEW = {
+  TITLE: 'Preview',
+  DEFAULT_BANNER: 'Banner preview',
+  NAME_PLACEHOLDER: 'Your agency name',
+  ADD_TAGLINE: 'Add a tagline',
+  ADD_DESCRIPTION: 'Add a description',
+  ADD_DESTINATIONS: 'Add destinations',
+  DESTINATIONS: 'Destinations',
+  BANNER: 'Profile banner',
+  LOGO: 'Agency logo',
+};
+
+export const AGENCY_PROFILE = {
+  TITLE: 'Agency profile',
+  DESCRIPTION: 'Public identity guests see when browsing your tours.',
+  SAVE: 'Save changes',
+  WELCOME: 'Welcome to TravelNinja',
+  WELCOME_HINT:
+    'Add a tagline, description and at least one destination so guests can find you. It takes about 5 minutes.',
+  PROFILE: 'Profile',
+  COMPLETE: 'complete',
+  OF: 'of',
+  IDENTITY: 'Identity',
+  LOGO: 'Logo',
+  UPLOAD_LOGO: 'Upload logo',
+  REPLACE_LOGO: 'Replace logo',
+  LOGO_PREVIEW: 'Agency logo',
+  LOGO_HINT: 'Using your initials for now. Square PNG or JPG, at least 256×256.',
+  LOGO_SET_HINT: 'Square PNG or JPG, at least 256×256.',
+  BANNER: 'Profile banner',
+  OPTIONAL: '(optional)',
+  BROWSE: 'Browse',
+  BANNER_PROMPT: 'or drag a wide image here',
+  BANNER_HINT: 'Recommended 1600×480. Until you add one, guests see a plain green banner.',
+  BANNER_PREVIEW: 'Profile banner preview',
+  REPLACE: 'Replace',
+  REMOVE: 'Remove',
+  AGENCY_NAME: 'Agency name',
+  TAGLINE: 'Tagline',
+  TAGLINE_PLACEHOLDER: 'e.g. Curated journeys across India',
+  TAGLINE_HINT: 'One short line under your name. Say what makes your trips different.',
+  DESCRIPTION_LABEL: 'Description',
+  DESCRIPTION_PLACEHOLDER:
+    'Tell guests who you are, the kind of trips you run and what they can expect — group size, guides, pricing.',
+  DESTINATIONS: 'Destinations served',
+  DESTINATIONS_PLACEHOLDER: 'e.g. Karnataka, Kerala, Goa',
+  CONTACT: 'Contact & address',
+  EMAIL: 'Email',
+  MOBILE_NUMBER: 'Mobile number',
+  WEBSITE: 'Website',
+  ADDRESS: 'Address',
+  CITY: 'City',
+  STATE: 'State',
+  STATE_PLACEHOLDER: 'Select state',
+  DISTRICT: 'District',
+  DISTRICT_PLACEHOLDER: 'Select district',
+  PICK_STATE_FIRST: 'Pick a state first',
+  PIN: 'PIN',
+  SAVED: 'Profile saved',
+  NO_CHANGES: 'No changes to save',
+  FROM_REGISTRATION: 'From your registration. Contact support to change it.',
+  // Validation
+  INVALID_EMAIL: 'Enter a valid email address',
+  INVALID_WEBSITE: 'Enter a full link, starting with https://',
+  INVALID_PIN: 'Enter a 6-digit PIN code',
+};
+
 export const SCHEDULE_PRICING = {
   TITLE: 'Schedule & pricing',
   DURATION: 'Duration (days)',
@@ -337,8 +522,7 @@ export const SCHEDULE_PRICING = {
   RETURN_DATE: 'Return date',
   PRICE: 'Price per person (INR)',
   CAPACITY: 'Capacity',
-  GUIDE: 'Guide label',
-  SELECT_GUIDE: 'Select guide',
+  GUIDE: 'Guide name',
 };
 
 export const ITINERARY = {
@@ -370,7 +554,15 @@ export const TABLE = {
 export const TOUR_STATUS_LABEL: Record<TourStatus, string> = {
   draft: 'Draft',
   published: 'Published',
-  archived: 'Archived',
+  ongoing: 'Ongoing',
+  completed: 'Completed',
+};
+
+export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
 };
 
 /**
@@ -393,3 +585,21 @@ export const MEDIA_QUERIES = {
   TABLET_ONLY: '(min-width: 768px) and (max-width: 1023.98px)',
   PREFERS_DARK: '(prefers-color-scheme: dark)',
 } as const;
+
+export const SECURITY_SETTINGS = {
+  TITLE: 'Security',
+  CHANGE_PASSWORD: 'Change password',
+  CURRENT_PASSWORD: 'Current password',
+  NEW_PASSWORD: 'New password',
+  CONFIRM_PASSWORD: 'Confirm',
+  UPDATE_PASSWORD: 'Update password',
+  PASSWORD_UPDATED: 'Password updated. Your other devices have been signed out.',
+  SESSIONS_TITLE: 'Active sessions',
+  DEVICE: 'Device',
+  LOCATION: 'Location',
+  LAST_ACTIVE: 'Last active',
+  ACTIONS: 'Actions',
+  CURRENT: 'Current',
+  REVOKE: 'Revoke',
+  NO_SESSIONS: 'No other devices are signed in.',
+};

@@ -32,11 +32,12 @@ describe('TourList', () => {
     expect(screen.getByText('Showing 0 of 0')).toBeInTheDocument();
   });
 
-  it('passes onDuplicate to each card', () => {
-    const onDuplicate = vi.fn();
-    render(<TourList tours={MOCK_TOURS} onDuplicate={onDuplicate} />);
+  it('passes onPublish to each card', () => {
+    const onPublish = vi.fn();
+    const draft = MOCK_TOURS.find(({ status }) => status === 'draft')!;
+    render(<TourList tours={MOCK_TOURS} onPublish={onPublish} />);
 
-    fireEvent.click(screen.getByRole('button', { name: `Duplicate ${MOCK_TOURS[2].title}` }));
-    expect(onDuplicate).toHaveBeenCalledWith(MOCK_TOURS[2]);
+    fireEvent.click(screen.getByRole('button', { name: `${TOURS.PUBLISH} ${draft.title}` }));
+    expect(onPublish).toHaveBeenCalledWith(draft);
   });
 });

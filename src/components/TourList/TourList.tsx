@@ -5,7 +5,7 @@
  * The grid is pure CSS: it fits as many ~256px columns as the space allows,
  * so it reflows with the sidebar collapsing or expanding without any
  * JavaScript. Like TourCard it holds no state, so pass it the tours from a
- * Server Component; it only needs a Client Component parent for `onDuplicate`
+ * Server Component; it only needs a Client Component parent for `onPublish`
  * and `onDelete`.
  *
  * @example
@@ -31,8 +31,8 @@ import styles from './TourList.module.scss';
 /**
  * Define the props available for the TourList component.
  */
-interface TourListProps {
-  tours: Tour[];
+interface TourListProps<T extends Tour> {
+  tours: T[];
 
   /**
    * All tours matching the current filters, when `tours` is only one page of them.
@@ -50,18 +50,25 @@ interface TourListProps {
   preloadCount?: number;
 
   /**
-   * Called with the tour when a card's Duplicate is clicked. Duplicate is
+   * Called with the tour when a draft card's Publish is clicked. Publish is
    * hidden without it. Keep it stable (useCallback) so unchanged cards
    * don't re-render.
    */
-  onDuplicate?: (tour: Tour) => void;
+  onPublish?: (tour: Tour) => void;
 
   /**
-   * Called with the tour when a card's delete icon is clicked. The icon is
-   * hidden without it. Keep it stable (useCallback) so unchanged cards
-   * don't re-render.
+   * Called with the tour when Delete is picked from a draft card's ⋮ menu.
+   * Delete is left out without it. Keep it stable (useCallback) so unchanged
+   * cards don't re-render.
    */
   onDelete?: (tour: Tour) => void;
+
+  /**
+   * Renders each tour in place of a TourCard, e.g. the bookings screen's
+   * BookingTourCard. `onPublish`, `onDelete` and `preloadCount` only apply
+   * to the default TourCard.
+   */
+  renderCard?: (tour: T) => ReactNode;
 
   /**
    * Heading of the empty state, e.g. a "no matches" message while filters are applied.
@@ -83,28 +90,33 @@ interface TourListProps {
   pagination?: ReactNode;
 }
 
-export default function TourList({
+export default function TourList<T extends Tour>({
   tours,
   total = tours.length,
   preloadCount = 4,
-  onDuplicate,
+  onPublish,
   onDelete,
+  renderCard,
   emptyTitle = TOURS.EMPTY_TITLE,
   emptyDescription = TOURS.EMPTY_DESCRIPTION,
   pagination,
-}: TourListProps) {
+}: TourListProps<T>) {
   return (
     <section data-testid="TourListTest" aria-label={TOURS.LIST_LABEL} className={styles.panel}>
       {tours.length > 0 ? (
         <ul className={styles.grid}>
           {tours.map((tour, index) => (
             <li key={tour.id}>
-              <TourCard
-                tour={tour}
-                preload={index < preloadCount}
-                onDuplicate={onDuplicate}
-                onDelete={onDelete}
-              />
+              {renderCard ? (
+                renderCard(tour)
+              ) : (
+                <TourCard
+                  tour={tour}
+                  preload={index < preloadCount}
+                  onPublish={onPublish}
+                  onDelete={onDelete}
+                />
+              )}
             </li>
           ))}
         </ul>

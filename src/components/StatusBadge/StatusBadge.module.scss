@@ -8,8 +8,8 @@ list in sync with STATUS_TONES in StatusBadge.tsx.
 **/
 
 $tones:
-  published, draft, archived, confirmed, pending, cancelled, completed, paid, refunded, available,
-  soldout, partial;
+  published, draft, archived, ongoing, confirmed, pending, cancelled, completed, paid, refunded,
+  available, soldout, partial;
 
 .badge {
   --badge-bg: var(--status-draft-bg);

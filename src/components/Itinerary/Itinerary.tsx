@@ -8,7 +8,8 @@
  * Render the card inside a react-hook-form `FormProvider`; the days live in
  * the parent form's `itinerary` array, so the values arrive in the parent's
  * `handleSubmit` and the errors come from the parent's schema (see
- * `itinerarySchema`). The card always shows at least one day.
+ * `itinerarySchema`). The card always shows at least one day. With `fixedDays`
+ * (a live tour) the days can be reworded but not added or removed.
  *
  * @example
  * ```tsx
@@ -38,7 +39,7 @@ import { memo, useEffect, useId, useMemo } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
-import { ITINERARY } from '@/constants/strings';
+import { ITINERARY, TOUR_FORM } from '@/constants/strings';
 import type { ItineraryDay, TourItinerary } from '@/constants/types';
 import Typography from '../Typography';
 import Button from '../Button';
@@ -134,10 +135,21 @@ export interface ItineraryProps {
    */
   disabled?: boolean;
 
+  /**
+   * Hides Add day and Remove, so only the wording of the days can change, e.g. on a live tour.
+   *
+   * @default false
+   */
+  fixedDays?: boolean;
+
   className?: string;
 }
 
-export default function Itinerary({ disabled = false, className }: ItineraryProps) {
+export default function Itinerary({
+  disabled = false,
+  fixedDays = false,
+  className,
+}: ItineraryProps) {
   const titleId = useId();
   const { control } = useFormContext<TourItinerary>();
   const { fields, append, remove, replace } = useFieldArray({ control, name: 'itinerary' });
@@ -161,17 +173,25 @@ export default function Itinerary({ disabled = false, className }: ItineraryProp
           {ITINERARY.TITLE}
         </Typography>
 
-        <Button
-          variant="secondary"
-          startIcon={Plus}
-          iconSize={16}
-          className={styles.headerAction}
-          disabled={disabled}
-          onClick={addDay}
-        >
-          {ITINERARY.ADD_DAY}
-        </Button>
+        {!fixedDays && (
+          <Button
+            variant="secondary"
+            startIcon={Plus}
+            iconSize={16}
+            className={styles.headerAction}
+            disabled={disabled}
+            onClick={addDay}
+          >
+            {ITINERARY.ADD_DAY}
+          </Button>
+        )}
       </div>
+
+      {fixedDays && (
+        <Typography variant="body-sm" className={styles.hint}>
+          {TOUR_FORM.WORDING_ONLY_HINT}
+        </Typography>
+      )}
 
       <div className={styles.days}>
         {fields.map((field, index) => (
@@ -179,7 +199,7 @@ export default function Itinerary({ disabled = false, className }: ItineraryProp
             key={field.id}
             index={index}
             disabled={disabled}
-            canRemove={fields.length > 1}
+            canRemove={!fixedDays && fields.length > 1}
             onRemove={remove}
           />
         ))}

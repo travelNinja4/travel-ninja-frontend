@@ -13,22 +13,24 @@
  * - Dropdowns show the chosen value straight away (optimistic) and add a
  *   history entry; searches replace the current entry, so Back doesn't step
  *   through every term typed.
- * - A card's delete icon asks for confirmation first. The delete action
- *   refreshes the page in the same response, so the list comes back without
- *   the tour; deleting the last tour of a later page steps back a page.
+ * - A draft card's Publish, and Delete in its ⋮ menu, ask for confirmation
+ *   first. Publishing refreshes the page in the same response, so the card
+ *   comes back with its new status; after a delete the list reloads without
+ *   the tour, and deleting the last tour of a later page steps back a page.
  */
 'use client';
 
 import { use, useCallback, useMemo, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import clsx from 'clsx';
 import { Trash2 } from 'lucide-react';
+import clsx from 'clsx';
 import { deleteTourAction } from '@/actions/tours';
 import { useNotification } from '@/providers/NotificationProvider';
 import ConfirmDialog from '../ConfirmDialog';
 import Dropdown from '../Dropdown';
 import type { DropdownOption } from '../Dropdown/Dropdown';
 import Pagination from '../Pagination';
+import PublishTourDialog from '../PublishTourDialog';
 import SearchInput from '../SearchInput';
 import TourList from '../TourList';
 import { NOTIFICATION_TYPES, STRINGS, TOURS } from '@/constants/strings';
@@ -53,7 +55,7 @@ interface ToursContentProps {
   toursPromise: Promise<TourPage>;
 
   /**
-   * Options for the status and category filters, from POST /meta/options.
+   * Options for the status and category filters, from POST /agency/meta/options.
    */
   filterOptionsPromise: Promise<MetaOptions>;
 
@@ -73,9 +75,10 @@ export default function ToursContent({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isSearching, startSearch] = useTransition();
-  const [isDeleting, startDelete] = useTransition();
   const { showNotification } = useNotification();
-  // The tour waiting for the user to confirm its deletion
+  const [isDeleting, startDelete] = useTransition();
+  // The draft waiting for the user to confirm publishing or deleting it
+  const [tourToPublish, setTourToPublish] = useState<Tour | null>(null);
   const [tourToDelete, setTourToDelete] = useState<Tour | null>(null);
   // Shows the chosen filters straight away, while their tours load
   const [selected, setSelected] = useOptimistic(filters);
@@ -130,6 +133,8 @@ export default function ToursContent({
   };
 
   // Stable, so the cards (memoized) don't re-render when this component does
+  const askToPublish = useCallback((tour: Tour) => setTourToPublish(tour), []);
+  const closePublish = useCallback(() => setTourToPublish(null), []);
   const askToDelete = useCallback((tour: Tour) => setTourToDelete(tour), []);
 
   const deleteTour = (tour: Tour) => {
@@ -143,9 +148,12 @@ export default function ToursContent({
         return;
       }
       showNotification(TOURS.DELETED, tour.title, NOTIFICATION_TYPES.SUCCESS);
-      // That was the only tour on this page: show the one before rather than an empty page
+      // The action doesn't refresh (the details screen leaves instead), so reload the list here.
+      // That was the only tour on this page: show the one before rather than an empty page.
       if (tours.length === 1 && page > 1) {
         router.replace(toursHref({ ...filters, page: page - 1 }), { scroll: false });
+      } else {
+        router.refresh();
       }
     });
   };
@@ -186,6 +194,7 @@ export default function ToursContent({
         <TourList
           tours={tours}
           total={total}
+          onPublish={askToPublish}
           onDelete={askToDelete}
           emptyTitle={empty.title}
           emptyDescription={empty.description}
@@ -198,6 +207,8 @@ export default function ToursContent({
           }
         />
       </div>
+
+      <PublishTourDialog tour={tourToPublish} onClose={closePublish} />
 
       <ConfirmDialog
         open={tourToDelete !== null}

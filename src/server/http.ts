@@ -3,21 +3,25 @@
  *
  * - The backend URL (API_BASE_URL) never reaches the browser.
  * - The browser's cookies are forwarded to the backend, so the backend's auth cookies keep working.
+ * - So are its User-Agent and IP (see `clientHeaders`), which the backend records for Active sessions.
  * - `persistCookies: true` copies the backend's Set-Cookie headers onto our own domain. Next.js only allows
  *   setting cookies in Server Actions and Route Handlers, so use it only from there.
+ * - Set `DEBUG_API=true` to log every call with its bodies, secrets redacted (see `apiLogger.ts`).
  * - Expired sessions are refreshed by the proxy before the request reaches here, not by this client:
  *   the backend rotates refresh tokens, and a refresh during a page render couldn't save the new ones.
  */
 
 import 'server-only';
-import { cookies } from 'next/headers';
-import { parseSetCookie, toCookieHeader } from './session';
+import { cookies, headers } from 'next/headers';
+import { isApiLoggingEnabled, logApiCall } from './apiLogger';
+import { clientHeaders, parseSetCookie, toCookieHeader } from './session';
 
 const API_BASE_URL = process.env.API_BASE_URL;
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface RequestOptions {
+  /** Sent as JSON, or as multipart/form-data when it's a FormData (file uploads) */
   body?: unknown;
   persistCookies?: boolean;
   /** Next.js fetch cache options, e.g. `{ revalidate: 86400 }` for static reference data. */
@@ -38,10 +42,31 @@ export class ApiError extends Error {
   }
 }
 
-// Extracts user-facing messages from the backend error body ({ detail }, { message } or [{ msg }])
+type ErrorBody = { detail?: unknown; message?: unknown } | undefined;
+
+// The `{ field, reason, message }` list of a 409 TOUR_EDIT_NOT_ALLOWED, one per refused change
+const fieldMessages = (error: unknown): string[] => {
+  const fields = (error as { details?: { fields?: unknown } } | undefined)?.details?.fields;
+  if (!Array.isArray(fields)) return [];
+  return fields
+    .map((field) => (field as { message?: unknown })?.message)
+    .filter((message): message is string => typeof message === 'string' && message !== '');
+};
+
+// Extracts user-facing messages from the backend error body: { detail: string },
+// { detail: { message } } (e.g. 400 INVALID_STATE), { message } or { detail: [{ msg }] } (422).
+// A refused tour edit lists each field's message instead (`details.fields`, at either level).
 const toMessages = (data: unknown, fallback: string): string[] => {
-  const body = data as { detail?: unknown; message?: unknown } | undefined;
-  const detail = body?.detail ?? body?.message ?? data;
+  const body = data as ErrorBody;
+  const fields = [...fieldMessages(body?.detail), ...fieldMessages(body)];
+  if (fields.length) return fields;
+
+  const nested = body?.detail as ErrorBody;
+  const detail =
+    (typeof nested === 'object' && !Array.isArray(nested) && nested?.message) ||
+    body?.detail ||
+    body?.message ||
+    data;
 
   if (typeof detail === 'string' && detail) return [detail];
   if (Array.isArray(detail)) {
@@ -65,19 +90,28 @@ async function send(
   path: string,
   method: HttpMethod,
   cookieHeader: string,
+  forwarded: Record<string, string>,
   options: RequestOptions,
 ) {
   if (!API_BASE_URL) {
     throw new Error('API_BASE_URL is not set');
   }
 
+  // fetch sets the multipart Content-Type itself, with the boundary
+  const isForm = options.body instanceof FormData;
+
   return fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!isForm && { 'Content-Type': 'application/json' }),
+      ...forwarded,
       ...(cookieHeader && { Cookie: cookieHeader }),
     },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: isForm
+      ? (options.body as FormData)
+      : options.body === undefined
+        ? undefined
+        : JSON.stringify(options.body),
     cache: options.cache ?? (options.next ? undefined : 'no-store'),
     next: options.next,
   });
@@ -88,8 +122,24 @@ async function request<T>(
   method: HttpMethod,
   options: RequestOptions = {},
 ): Promise<T> {
-  const cookieStore = await cookies();
-  const res = await send(path, method, toCookieHeader(cookieStore.getAll()), options);
+  const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
+  const logging = isApiLoggingEnabled();
+  const started = performance.now();
+  const log = { method, path, requestBody: options.body };
+
+  let res: Response;
+  try {
+    res = await send(
+      path,
+      method,
+      toCookieHeader(cookieStore.getAll()),
+      clientHeaders(incoming),
+      options,
+    );
+  } catch (error) {
+    if (logging) logApiCall({ ...log, durationMs: performance.now() - started, error });
+    throw error;
+  }
 
   if (options.persistCookies) {
     res.headers
@@ -99,6 +149,15 @@ async function request<T>(
   }
 
   const data = await parseBody(res);
+
+  if (logging) {
+    logApiCall({
+      ...log,
+      durationMs: performance.now() - started,
+      status: res.status,
+      responseBody: data,
+    });
+  }
 
   if (!res.ok) {
     throw new ApiError(res.status, toMessages(data, res.statusText || 'Something went wrong'));

@@ -1,6 +1,7 @@
 /**
  * The "Schedule & pricing" card of the tour form: duration, departure and
- * return dates, price per person, capacity and the guide label.
+ * return dates, price per person, capacity and the guide's name. Every field
+ * is required. On a live tour, the fields named in `locked` are read-only.
  *
  * The fields are a DynamicForm config. Render the card inside a
  * react-hook-form `FormProvider`; DynamicForm then registers the fields on
@@ -20,7 +21,7 @@
  *   return (
  *     <FormProvider {...methods}>
  *       <form onSubmit={methods.handleSubmit(saveTour)}>
- *         <SchedulePricing guides={[{ value: 'arjun', label: 'Arjun Mehta' }]} />
+ *         <SchedulePricing />
  *         <Button type="submit">Save</Button>
  *       </form>
  *     </FormProvider>
@@ -33,13 +34,12 @@
 import { useId, useMemo } from 'react';
 import { UseFormReturn, useWatch } from 'react-hook-form';
 import clsx from 'clsx';
-import { SCHEDULE_PRICING } from '@/constants/strings';
+import { SCHEDULE_PRICING, TOUR_FORM } from '@/constants/strings';
 import type { TourSchedule } from '@/constants/types';
 import { addDays, daysBetween } from '@/utils/date';
 import Typography from '../Typography';
 import DynamicForm from '../DynamicForm';
 import { FieldConfig } from '../DynamicForm/DynamicForm';
-import { DropdownOption } from '../Dropdown/Dropdown';
 import styles from './SchedulePricing.module.scss';
 
 type ScheduleForm = UseFormReturn<TourSchedule>;
@@ -71,11 +71,6 @@ const syncDuration = (form: ScheduleForm) => {
  */
 export interface SchedulePricingProps {
   /**
-   * Guides the agency can pick from.
-   */
-  guides: DropdownOption<string>[];
-
-  /**
    * Disables every field, e.g. while the form submits.
    *
    * @default false
@@ -83,62 +78,96 @@ export interface SchedulePricingProps {
   disabled?: boolean;
 
   /**
-   * Shows a loading row in the guide list.
+   * Fields that can't change, e.g. a live tour's dates (`editRules.lockedFields`). They show
+   * their value, read-only, with a hint.
    */
-  isGuidesLoading?: boolean;
+  locked?: ReadonlySet<string>;
+
+  /**
+   * Seats already booked: capacity can't go below it. Shown as a hint when above 1.
+   *
+   * @default 1
+   */
+  minCapacity?: number;
 
   className?: string;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 export default function SchedulePricing({
-  guides,
   disabled = false,
-  isGuidesLoading,
+  locked = NONE,
+  minCapacity = 1,
   className,
 }: SchedulePricingProps) {
   const titleId = useId();
   // The return date can't be earlier than this
   const departureDate = useWatch<TourSchedule, 'departureDate'>({ name: 'departureDate' });
 
-  const fields = useMemo<FieldConfig[]>(
-    () => [
+  const fields = useMemo<FieldConfig[]>(() => {
+    // Read-only, with a hint, when the field is locked
+    const lock = (name: keyof TourSchedule) =>
+      locked.has(name) ? { readOnly: true, helperText: TOUR_FORM.LOCKED_HINT } : {};
+
+    return [
       {
         name: 'durationDays',
         label: SCHEDULE_PRICING.DURATION,
         type: 'number',
-        min: 1,
+        required: true,
         disabled,
         onValueChange: syncReturnDate,
+        ...lock('durationDays'),
       },
       {
         name: 'departureDate',
         label: SCHEDULE_PRICING.DEPARTURE_DATE,
         type: 'date',
+        required: true,
         disabled,
         onValueChange: syncReturnDate,
+        ...lock('departureDate'),
       },
       {
         name: 'returnDate',
         label: SCHEDULE_PRICING.RETURN_DATE,
         type: 'date',
         min: departureDate || undefined,
+        required: true,
         disabled,
         onValueChange: syncDuration,
+        ...lock('returnDate'),
       },
-      { name: 'price', label: SCHEDULE_PRICING.PRICE, type: 'number', min: 0, disabled },
-      { name: 'capacity', label: SCHEDULE_PRICING.CAPACITY, type: 'number', min: 1, disabled },
+      {
+        name: 'price',
+        label: SCHEDULE_PRICING.PRICE,
+        type: 'number',
+        required: true,
+        disabled,
+        ...lock('price'),
+      },
+      {
+        name: 'capacity',
+        label: SCHEDULE_PRICING.CAPACITY,
+        type: 'number',
+        required: true,
+        disabled,
+        helperText: minCapacity > 1 ? `${minCapacity} ${TOUR_FORM.MIN_CAPACITY_HINT}` : undefined,
+        ...lock('capacity'),
+      },
       {
         name: 'guide',
         label: SCHEDULE_PRICING.GUIDE,
-        type: 'select',
-        placeholder: SCHEDULE_PRICING.SELECT_GUIDE,
-        options: guides,
-        isLoading: isGuidesLoading,
+        type: 'input',
+        // The API's limit
+        maxLength: 100,
+        required: true,
         disabled,
+        ...lock('guide'),
       },
-    ],
-    [departureDate, disabled, guides, isGuidesLoading],
-  );
+    ];
+  }, [departureDate, disabled, locked, minCapacity]);
 
   return (
     <section

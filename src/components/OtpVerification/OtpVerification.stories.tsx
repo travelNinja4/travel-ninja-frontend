@@ -28,12 +28,10 @@ const meta = {
     ),
   ],
   argTypes: {
-    otpType: { control: 'inline-radio', options: ['email', 'mobile'] },
     loading: { control: 'boolean' },
   },
   args: {
-    otpType: 'email',
-    contact: { email: 'ops@wanderlytravels.example', phoneNumber: '+91-9876543210' },
+    contact: { email: 'ops@wanderlytravels.example' },
     changeContactHref: ROUTES.CREATE_ACCOUNT,
     onSubmit: fn(),
     loading: false,
@@ -44,10 +42,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Email: Story = {};
-
-export const Mobile: Story = {
-  args: { otpType: 'mobile' },
-};
 
 export const Verifying: Story = {
   args: { loading: true },

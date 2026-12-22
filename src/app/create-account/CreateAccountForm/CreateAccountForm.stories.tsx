@@ -1,23 +1,25 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { fn } from 'storybook/test';
 import { withAppRouter } from '../../../../.storybook/decorators/withAppRouter';
 import AuthLayout from '@/components/AuthLayout';
+import { MOCK_STATES, mockGetDistricts } from '@/components/AgencyProfile/AgencyProfile.mocks';
 import { STRINGS } from '@/constants/strings';
 import { NotificationProvider } from '@/providers/NotificationProvider';
 import CreateAccountForm from './CreateAccountForm';
 
-// The page fetches countries on the server, so the screen is composed here with sample data
+// The page fetches states on the server, so the screen is composed here with sample data
 const meta = {
   title: 'screens/Create Account',
   component: CreateAccountForm,
   parameters: {
     layout: 'fullscreen',
   },
+  argTypes: {
+    getDistricts: { control: false },
+  },
   args: {
-    countries: [
-      { name: 'India', code: '+91 (IN)', length: 10 },
-      { name: 'United States', code: '+1 (US)', length: 10 },
-      { name: 'United Kingdom', code: '+44 (GB)', length: 11 },
-    ],
+    states: MOCK_STATES,
+    getDistricts: fn(mockGetDistricts),
   },
   decorators: [
     withAppRouter,

@@ -3,9 +3,17 @@
  * above the tour form. The form owns every card's fields, so the buttons
  * validate and submit them together.
  *
- *   create (no `tour`)  empty form, Save draft and Publish
- *   edit (`tour`)       filled with the saved tour, a single Update that keeps
- *                       the tour's status
+ *   create (no `tour`)  empty form, Save draft and Publish (Enter publishes)
+ *   edit a draft        filled with the saved tour, Save draft (Enter) and Publish
+ *   edit a live tour    filled with the saved tour, a single Update that keeps
+ *                       it published, and a notice above the cards. Its
+ *                       `editRules` decide the rest (the price is locked too): locked fields are
+ *                       read-only with a hint, inclusions can only grow,
+ *                       exclusions only shrink, the itinerary keeps its days,
+ *                       capacity stays at or above the booked seats, and the
+ *                       photos are disabled when media can't change
+ *   duplicate           filled from another tour (`duplicate`), with empty dates
+ *                       and the create actions: it's saved as a new tour
  *
  *   phone / tablet  cards stacked, Schedule & pricing below the main cards
  *   desktop+        Basics, Cover & gallery, Itinerary and Inclusions & policy on the left,
@@ -22,32 +30,39 @@
  *
  * export default async function NewTourPage() {
  *   const { tour_category } = await commonService.getMetaOptions(['tour_category']);
- *   return <TourForm categories={tour_category} guides={TOUR_GUIDES} />;
+ *   return <TourForm categories={tour_category} />;
  * }
  *
  * export default async function EditTourPage() {
  *   const tour = await tourService.getTour(id);
- *   return <TourForm tour={tour} categories={tour_category} guides={TOUR_GUIDES} />;
+ *   return <TourForm tour={tour} categories={tour_category} />;
  * }
  * ```
  */
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { Info } from 'lucide-react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TOUR_BASICS, TOUR_FORM, TOUR_POLICIES, TOUR_STATUS_LABEL } from '@/constants/strings';
-import type { MetaOption, TourDetails, TourFormValues, TourStatus } from '@/constants/types';
-import { toTourFormValues, withCategory, withGuide } from '@/utils/tourForm';
+import type {
+  MetaOption,
+  TourDetails,
+  TourDuplicate,
+  TourFormValues,
+  TourStatus,
+} from '@/constants/types';
+import { toDuplicateFormValues, toTourFormValues, withCategory } from '@/utils/tourForm';
 import Typography from '../Typography';
 import Button from '../Button';
+import PageHeader from '../PageHeader';
 import DynamicForm from '../DynamicForm';
 import { FieldConfig, FieldWidth } from '../DynamicForm/DynamicForm';
 import SchedulePricing from '../SchedulePricing';
 import CoverGallery from '../CoverGallery';
 import Itinerary, { EMPTY_DAY } from '../Itinerary/Itinerary';
-import { DropdownOption } from '../Dropdown/Dropdown';
-import { tourFormSchema } from './TourFormSchema';
+import { tourFormSchema, withEditRules } from './TourFormSchema';
 import styles from './TourForm.module.scss';
 
 // Number fields start empty: valueAsNumber reads an empty input as NaN, which the schema rejects
@@ -77,44 +92,59 @@ export interface TourFormProps {
   categories: MetaOption[];
 
   /**
-   * Guides the agency can pick from.
-   */
-  guides: DropdownOption<string>[];
-
-  /**
-   * The saved tour to edit. Fills the form and swaps the create actions for Update.
+   * The saved tour to edit. Fills the form; a draft keeps Save draft and Publish, any other
+   * tour gets a single Update.
    */
   tour?: TourDetails;
 
   /**
+   * Another tour to start a new one from (GET /agency/tours/{id}/duplicate). Fills the form and
+   * keeps the create actions. Ignored with `tour`.
+   */
+  duplicate?: TourDuplicate;
+
+  /**
    * Called with the valid form values and the status the tour is saved with
-   * (the tour's own status when editing). The fields and buttons are disabled
+   * (the tour's own status when updating a live tour). The fields and buttons are disabled
    * until the returned promise settles.
    */
   onSave?: (values: TourFormValues, status: TourStatus) => void | Promise<void>;
 }
 
-export default function TourForm({ categories, guides, tour, onSave }: TourFormProps) {
+export default function TourForm({ categories, tour, duplicate, onSave }: TourFormProps) {
   const basicsTitleId = useId();
   const policiesTitleId = useId();
 
-  // A saved tour's guide or category may be missing from the lists; add it so its field isn't blank
+  // A saved tour's category may no longer be active; add it so its field isn't blank
+  const sourceCategory = (tour ?? duplicate)?.category ?? undefined;
   const categoryOptions = useMemo(
     () =>
-      withCategory(categories, tour?.category).map(({ id, label }) => ({
+      withCategory(categories, sourceCategory).map(({ id, label }) => ({
         value: String(id),
         label,
       })),
-    [categories, tour?.category],
+    [categories, sourceCategory],
   );
-  const guideOptions = useMemo(() => withGuide(guides, tour?.guide), [guides, tour?.guide]);
+
+  // A live tour's rules (editRules of GET /agency/tours/{id}); drafts and new tours have none
+  const isLive = tour?.status === 'published';
+  const rules = isLive ? tour.editRules : undefined;
+  // The API would take a new price on a live tour, but agencies keep the price guests booked at
+  const locked = useMemo(
+    () => new Set(isLive ? [...(rules?.lockedFields ?? []), 'price'] : []),
+    [isLive, rules],
+  );
+  const restrictions = rules?.restrictions ?? {};
 
   // Read once, like useForm's defaultValues
-  const [defaultValues] = useState(() =>
-    tour ? toTourFormValues(tour, guideOptions) : DEFAULT_VALUES,
-  );
+  const [defaultValues] = useState(() => {
+    if (tour) return toTourFormValues(tour);
+    if (duplicate) return toDuplicateFormValues(duplicate);
+    return DEFAULT_VALUES;
+  });
+  const [schema] = useState(() => (tour && rules ? withEditRules(tour) : tourFormSchema));
   const methods = useForm<TourFormValues>({
-    resolver: zodResolver(tourFormSchema),
+    resolver: zodResolver(schema),
     defaultValues,
   });
   const { isSubmitting } = methods.formState;
@@ -137,6 +167,7 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
         required: true,
         width: FieldWidth.HALF,
         disabled: isSubmitting,
+        ...(locked.has('destination') && { readOnly: true, helperText: TOUR_FORM.LOCKED_HINT }),
       },
       {
         name: 'categoryId',
@@ -157,7 +188,7 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
         disabled: isSubmitting,
       },
     ],
-    [categoryOptions, isSubmitting],
+    [categoryOptions, isSubmitting, locked],
   );
 
   const policiesFields = useMemo<FieldConfig[]>(
@@ -170,6 +201,7 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
         maxLength: 2000,
         width: FieldWidth.HALF,
         disabled: isSubmitting,
+        helperText: restrictions.inclusions === 'add_only' ? TOUR_FORM.ADD_ONLY_HINT : undefined,
       },
       {
         name: 'exclusions',
@@ -179,6 +211,8 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
         maxLength: 2000,
         width: FieldWidth.HALF,
         disabled: isSubmitting,
+        helperText:
+          restrictions.exclusions === 'remove_only' ? TOUR_FORM.REMOVE_ONLY_HINT : undefined,
       },
       {
         name: 'cancellationPolicy',
@@ -189,7 +223,7 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
         disabled: isSubmitting,
       },
     ],
-    [isSubmitting],
+    [isSubmitting, restrictions.inclusions, restrictions.exclusions],
   );
 
   const save = (status: TourStatus) => methods.handleSubmit((values) => onSave?.(values, status));
@@ -202,40 +236,64 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
         className={styles.page}
         onSubmit={save(tour?.status ?? 'published')}
       >
-        <header className={styles.header}>
-          <div className={styles.heading}>
-            <Typography variant="heading-1" tag="h1">
-              {tour ? TOUR_FORM.EDIT_TITLE : TOUR_FORM.CREATE_TITLE}
-            </Typography>
-            <Typography variant="body-lg" className={styles.description}>
-              {tour
-                ? `${tour.title} · ${TOUR_STATUS_LABEL[tour.status]}`
-                : TOUR_FORM.CREATE_DESCRIPTION}
-            </Typography>
-          </div>
-
-          <div className={styles.actions}>
-            {tour ? (
+        <PageHeader
+          title={
+            tour
+              ? TOUR_FORM.EDIT_TITLE
+              : duplicate
+                ? TOUR_FORM.DUPLICATE_TITLE
+                : TOUR_FORM.CREATE_TITLE
+          }
+          description={
+            tour
+              ? `${tour.title} · ${TOUR_STATUS_LABEL[tour.status]}`
+              : duplicate
+                ? TOUR_FORM.DUPLICATE_DESCRIPTION
+                : TOUR_FORM.CREATE_DESCRIPTION
+          }
+          actions={
+            tour && tour.status !== 'draft' ? (
               <Button type="submit" className={styles.action} disabled={isSubmitting}>
                 {TOUR_FORM.UPDATE}
               </Button>
             ) : (
               <>
+                {/* Enter submits the form: it publishes a new tour, and saves a draft as a draft */}
                 <Button
+                  type={tour ? 'submit' : 'button'}
                   variant="secondary"
                   className={styles.action}
                   disabled={isSubmitting}
-                  onClick={save('draft')}
+                  onClick={tour ? undefined : save('draft')}
                 >
                   {TOUR_FORM.SAVE_DRAFT}
                 </Button>
-                <Button type="submit" className={styles.action} disabled={isSubmitting}>
+                <Button
+                  type={tour ? 'button' : 'submit'}
+                  className={styles.action}
+                  disabled={isSubmitting}
+                  onClick={tour ? save('published') : undefined}
+                >
                   {TOUR_FORM.PUBLISH}
                 </Button>
               </>
-            )}
+            )
+          }
+        />
+
+        {isLive && (
+          <div role="note" className={styles.notice}>
+            <Info size={18} strokeWidth={1.75} aria-hidden="true" className={styles.noticeIcon} />
+            <div>
+              <Typography variant="body-sm-strong" tag="p" className={styles.noticeTitle}>
+                {TOUR_FORM.LIVE_TITLE}
+              </Typography>
+              <Typography variant="body-sm" tag="p">
+                {TOUR_FORM.LIVE_DESCRIPTION}
+              </Typography>
+            </div>
           </div>
-        </header>
+        )}
 
         <div className={styles.layout}>
           <div className={styles.main}>
@@ -252,9 +310,12 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
               <DynamicForm fields={basicsFields} className={styles.cardBody} />
             </section>
 
-            <CoverGallery disabled={isSubmitting} />
+            <CoverGallery disabled={isSubmitting || rules?.canEditMedia === false} />
 
-            <Itinerary disabled={isSubmitting} />
+            <Itinerary
+              disabled={isSubmitting}
+              fixedDays={restrictions.itinerary === 'wording_only'}
+            />
 
             <section aria-labelledby={policiesTitleId} className={styles.card}>
               <Typography
@@ -271,7 +332,11 @@ export default function TourForm({ categories, guides, tour, onSave }: TourFormP
           </div>
 
           <aside className={styles.aside}>
-            <SchedulePricing guides={guideOptions} disabled={isSubmitting} />
+            <SchedulePricing
+              disabled={isSubmitting}
+              locked={locked}
+              minCapacity={rules?.minCapacity}
+            />
           </aside>
         </div>
       </form>

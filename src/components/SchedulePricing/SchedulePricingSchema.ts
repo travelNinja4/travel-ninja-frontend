@@ -13,7 +13,7 @@ export const schedulePricingSchema = z.object({
     .number({ error: 'Enter the capacity' })
     .int('Use a whole number')
     .min(1, 'Allow at least 1 guest'),
-  guide: z.string().min(1, 'Pick a guide'),
+  guide: z.string().trim().min(1, 'Enter the guide’s name').max(100, 'Use at most 100 characters'),
 });
 
 /** "YYYY-MM-DD" strings compare in date order. Apply with `.refine` on the form's schema. */

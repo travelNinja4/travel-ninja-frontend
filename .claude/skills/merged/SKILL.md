@@ -1,12 +1,12 @@
 ---
 name: merged
-description: After a pull request is merged into develop, move its ClickUp ticket to "done" and comment the merge on it. Use when the user says a PR was merged, asks to close/finish/mark done the ticket for a merged PR, or wants to sweep merged PRs whose tickets are still "in review". Counterpart of the ship skill.
+description: After a pull request is merged into develop, move its ClickUp ticket to "done" and comment the merge on it. Use when the user says a PR was merged, asks to close/finish/mark done the ticket for a merged PR, or wants to sweep merged PRs whose tickets are still "in review". Counterpart of the raise-pr skill.
 argument-hint: '[PR number, PR URL or branch — omit to sweep recently merged PRs]'
 ---
 
 # Merged
 
-Closes the loop that `ship` opens: `ship` raises a PR and moves its ticket to `in review`. Once that PR is merged
+Closes the loop that `raise-pr` opens: `raise-pr` raises a PR and moves its ticket to `in review`. Once that PR is merged
 into `develop`, this skill moves the ticket to `done`.
 
 Ask the user once (step 4) before changing anything in ClickUp.
@@ -20,7 +20,7 @@ Ask the user once (step 4) before changing anything in ClickUp.
 - ClickUp: workspace `9014669434`, list **Travel-ninja-frontend** `1000340000005717`.
 - Statuses (exact lowercase names): `backlog` → `scoping` → `in design` → `ready for development` →
   `in development` → `in review` → `done`, plus `cancelled`.
-- PRs raised by `ship` have the ticket on their first body line:
+- PRs raised by `raise-pr` have the ticket on their first body line:
   `**ClickUp:** [<ticket title>](<task_url>) (CU-<task id>)`. The PR title is the ticket title, word for word.
 
 ## Steps

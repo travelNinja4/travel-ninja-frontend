@@ -1,26 +1,52 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-/**
-import { fn } from 'storybook/test';
-*/
-import Bookings from './Bookings'
+import Bookings from './Bookings';
+import { MOCK_BOOKING_TOURS } from '../BookingTourCard/BookingTourCard.mocks';
+import type { BookingTourPage } from '@/constants/types';
+import { withAppRouter } from '../../../.storybook/decorators/withAppRouter';
+
+const tourPage = (overrides: Partial<BookingTourPage> = {}): Promise<BookingTourPage> =>
+  Promise.resolve({
+    tours: MOCK_BOOKING_TOURS,
+    page: 1,
+    total: MOCK_BOOKING_TOURS.length,
+    pageCount: 1,
+    ...overrides,
+  });
 
 const meta = {
   title: 'components/Bookings',
   component: Bookings,
   parameters: {
-    layout: 'centered',
+    layout: 'padded',
   },
+  decorators: [withAppRouter],
   tags: ['autodocs'],
   argTypes: {
-    label: { 
-        control: 'text', 
-        description: 'Sample label for the component' 
-        },
+    // A promise can't be edited from the controls panel
+    tours: { control: false },
   },
-  args: { 
-    /** onClick: fn() **/
-    },
+  args: {
+    tours: tourPage(),
+  },
 } satisfies Meta<typeof Bookings>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+
+export const ManyPages: Story = {
+  args: { tours: tourPage({ total: 95, pageCount: 10 }) },
+};
+
+export const Empty: Story = {
+  args: { tours: tourPage({ tours: [], total: 0, pageCount: 0 }) },
+};
+
+export const Loading: Story = {
+  args: { tours: new Promise<BookingTourPage>(() => {}) },
+};
+
+export const Mobile: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+};

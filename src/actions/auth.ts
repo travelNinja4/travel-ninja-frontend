@@ -17,9 +17,9 @@ import {
 import { AUTH_COOKIES, ROUTES, STRINGS } from '@/constants/strings';
 import {
   ActionResult,
+  ChangePasswordPayload,
   forgotPassword,
   Login,
-  OtpType,
   RegisterPayload,
   resetPassword,
 } from '@/constants/types';
@@ -43,41 +43,33 @@ const sessionExpired = (): { success: false; errors: string[] } => ({
 export async function registerAction(data: RegisterPayload): Promise<ActionResult> {
   try {
     await authService.register(data);
-    await setPendingVerification({ email: data.email, phoneNumber: data.phoneNumber });
+    await setPendingVerification({ email: data.email });
     return ok();
   } catch (err) {
     return fail(err);
   }
 }
 
-export async function sendOtpAction(otpType: OtpType): Promise<ActionResult> {
+export async function sendOtpAction(): Promise<ActionResult> {
   const pending = await getPendingVerification();
   if (!pending) return sessionExpired();
 
   try {
-    await authService.sendOtp(
-      otpType === 'email' ? { email: pending.email } : { phoneNumber: pending.phoneNumber },
-    );
+    await authService.sendOtp({ email: pending.email });
     return ok();
   } catch (err) {
     return fail(err);
   }
 }
 
-export async function verifyOtpAction(otpType: OtpType, otpCode: string): Promise<ActionResult> {
+/** Last step of registration: a correct email code creates the account. */
+export async function verifyOtpAction(otpCode: string): Promise<ActionResult> {
   const pending = await getPendingVerification();
   if (!pending) return sessionExpired();
 
   try {
-    await authService.verifyOtp(
-      otpType === 'email'
-        ? { email: pending.email, otpCode }
-        : { phoneNumber: pending.phoneNumber, otpCode },
-    );
-    // Mobile is the last step of registration
-    if (otpType === 'mobile') {
-      await clearPendingVerification();
-    }
+    await authService.verifyOtp({ email: pending.email, otpCode });
+    await clearPendingVerification();
     return ok();
   } catch (err) {
     return fail(err);
@@ -109,6 +101,15 @@ export async function resetPasswordAction(
 ): Promise<ActionResult> {
   try {
     await authService.resetPassword({ token, ...data });
+    return ok();
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function changePasswordAction(data: ChangePasswordPayload): Promise<ActionResult> {
+  try {
+    await authService.changePassword(data);
     return ok();
   } catch (err) {
     return fail(err);

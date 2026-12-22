@@ -1,0 +1,70 @@
+@use '../../styles/mixins' as *;
+
+/**
+------------------------------------------------------
+styles specific to the TourFormSkeleton component
+
+  bars sized like the loaded form: the page title, a
+  44px button, each field a label over a 44px input
+------------------------------------------------------
+**/
+
+.block {
+  border-radius: 8px;
+  background-color: var(--color-surface-muted);
+  animation: pulse 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.title {
+  width: min(16rem, 70%);
+  height: 1.75rem;
+
+  @include respond-to(laptop) {
+    height: 2.25rem;
+  }
+}
+
+.description {
+  width: min(28rem, 90%);
+  height: 1rem;
+}
+
+// Matches TourForm's .action buttons
+.button {
+  min-width: 6.5rem;
+  height: 2.75rem;
+}
+
+.cardTitle {
+  width: 8rem;
+  height: 1.25rem;
+}
+
+.body {
+  flex-direction: column;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  width: 6rem;
+  height: 0.875rem;
+}
+
+.input {
+  height: 2.75rem;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

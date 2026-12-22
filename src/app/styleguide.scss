@@ -130,6 +130,8 @@
   --status-published-text: #2f6b4f;
   --status-draft-bg: #f1f2ed;
   --status-draft-text: #5c635e;
+  --status-ongoing-bg: #ece8f6;
+  --status-ongoing-text: #5b3f9e;
   --status-archived-bg: #ededed;
   --status-archived-text: #6b716c;
   --status-confirmed-bg: #e8f3ec;
@@ -140,6 +142,9 @@
   --status-cancelled-text: #a94442;
   --status-completed-bg: #e8eef2;
   --status-completed-text: #3d5a6c;
+  /* A tour whose guests have departed */
+  --status-ongoing-bg: #f8f1e3;
+  --status-ongoing-text: #8a5a12;
   --status-paid-bg: #e8f3ec;
   --status-paid-text: #2f6b4f;
   --status-refunded-bg: #f8eaea;
@@ -260,6 +265,8 @@
   --status-published-text: #6bb08a;
   --status-draft-bg: #232925;
   --status-draft-text: #a3aaa4;
+  --status-ongoing-bg: #231d33;
+  --status-ongoing-text: #a891e0;
   --status-archived-bg: #232925;
   --status-archived-text: #8b928c;
   --status-confirmed-bg: #1c2a22;
@@ -270,6 +277,8 @@
   --status-cancelled-text: #d47a78;
   --status-completed-bg: #1a242a;
   --status-completed-text: #7a9aad;
+  --status-ongoing-bg: #2a2418;
+  --status-ongoing-text: #d4a054;
   --status-paid-bg: #1c2a22;
   --status-paid-text: #6bb08a;
   --status-refunded-bg: #2a1c1c;

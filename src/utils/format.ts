@@ -26,6 +26,27 @@ export function formatDate(isoDate: string): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/**
+ * `"2026-11-14"` -> `{ day: "14", month: "Nov" }`, for a calendar-style date
+ * badge. Returns `null` for anything that isn't a `YYYY-MM-DD` date.
+ */
+export function getDayAndMonth(isoDate: string): { day: string; month: string } | null {
+  const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+  if (!year || !day || !MONTHS[month - 1]) return null;
+  return { day: String(day), month: MONTHS[month - 1] };
+}
+
+/**
+ * Whole days from `today` (in the viewer's timezone) to a `YYYY-MM-DD` date:
+ * negative once it has passed, `0` on the day. `NaN` for an invalid date.
+ */
+export function daysUntil(isoDate: string, today = new Date()): number {
+  const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+  const target = Date.UTC(year, month - 1, day);
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((target - start) / 86_400_000);
+}
+
 /** `12500` -> `"₹12,500"`, `125000` -> `"₹1,25,000"` */
 export function formatCurrency(amount: number): string {
   return inrFormatter.format(amount);
@@ -54,10 +75,19 @@ export function getInitials(fullName: string): string {
  * Anything not in the API's `+<code>-<number>` shape is returned unchanged.
  */
 export function formatPhone(phone: string): string {
+  const { dialCode, number } = splitPhone(phone);
+  if (!dialCode) return phone;
+  return dialCode === '+91' && number.length === 10
+    ? `${dialCode} ${number.slice(0, 5)} ${number.slice(5)}`
+    : `${dialCode} ${number}`;
+}
+
+/**
+ * `"+91-9811122334"` -> `{ dialCode: "+91", number: "9811122334" }`, e.g. for a
+ * `MobileNumberInput`, which shows the dial code apart from the number. Anything
+ * not in the API's `+<code>-<number>` shape comes back whole as the number.
+ */
+export function splitPhone(phone: string): { dialCode?: string; number: string } {
   const match = /^(\+\d{1,4})-(\d+)$/.exec(phone);
-  if (!match) return phone;
-  const [, code, number] = match;
-  return code === '+91' && number.length === 10
-    ? `${code} ${number.slice(0, 5)} ${number.slice(5)}`
-    : `${code} ${number}`;
+  return match ? { dialCode: match[1], number: match[2] } : { number: phone };
 }

@@ -45,7 +45,7 @@ interface CustomersContentProps {
   customersPromise: Promise<CustomerPage>;
 
   /**
-   * Options for the city filter, from GET /customers/cities.
+   * Options for the city filter, from GET /agency/customers/cities.
    */
   citiesPromise: Promise<string[]>;
 

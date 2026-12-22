@@ -5,13 +5,14 @@ import { MOCK_TOURS } from '../TourCard/TourCard.mocks';
 import { MOCK_FILTER_OPTIONS } from './Tours.mocks';
 import { TOURS } from '@/constants/strings';
 import type { TourPage, TourSearch } from '@/constants/types';
-import { deleteTourAction } from '@/actions/tours';
+import { deleteTourAction, publishTourAction } from '@/actions/tours';
 
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace, refresh }) }));
 
-vi.mock('@/actions/tours', () => ({ deleteTourAction: vi.fn() }));
+vi.mock('@/actions/tours', () => ({ deleteTourAction: vi.fn(), publishTourAction: vi.fn() }));
 
 const showNotification = vi.fn();
 vi.mock('@/providers/NotificationProvider', () => ({
@@ -77,8 +78,9 @@ describe('ToursContent', () => {
   beforeEach(() => {
     push.mockClear();
     replace.mockClear();
+    refresh.mockClear();
     showNotification.mockClear();
-    vi.mocked(deleteTourAction).mockReset();
+    vi.mocked(publishTourAction).mockReset();
     vi.useFakeTimers();
   });
   afterEach(() => vi.useRealTimers());
@@ -120,8 +122,8 @@ describe('ToursContent', () => {
   it('loads the chosen status from page 1, keeping the search', async () => {
     await renderTours({ page: 3 }, { search: 'goa' });
 
-    choose(TOURS.STATUS_FILTER, 'Archived');
-    expect(push).toHaveBeenCalledWith('/tours?status=archived&q=goa', { scroll: false });
+    choose(TOURS.STATUS_FILTER, 'Completed');
+    expect(push).toHaveBeenCalledWith('/tours?status=completed&q=goa', { scroll: false });
 
     choose(TOURS.STATUS_FILTER, TOURS.ALL_STATUSES);
     expect(push).toHaveBeenLastCalledWith('/tours?q=goa', { scroll: false });
@@ -195,15 +197,79 @@ describe('ToursContent', () => {
     expect(screen.getByText(TOURS.EMPTY_TITLE)).toBeInTheDocument();
   });
 
-  describe('deleting a tour', () => {
-    // Published tours can't be deleted, so use a draft
+  describe('publishing a draft', () => {
     const tour = MOCK_TOURS.find(({ status }) => status === 'draft')!;
-    const deleteIcon = () => screen.getByRole('button', { name: `${TOURS.DELETE} ${tour.title}` });
-    const dialog = () => screen.queryByRole('alertdialog', { name: TOURS.DELETE_TITLE });
+    const publishButton = () =>
+      screen.getByRole('button', { name: `${TOURS.PUBLISH} ${tour.title}` });
+    const dialog = () => screen.queryByRole('alertdialog', { name: TOURS.PUBLISH_TITLE });
 
-    it('asks for confirmation and keeps the tour on Cancel', async () => {
+    it('shows Publish on drafts only', async () => {
       await renderTours();
-      fireEvent.click(deleteIcon());
+      const drafts = MOCK_TOURS.filter(({ status }) => status === 'draft');
+      expect(screen.getAllByRole('button', { name: /^Publish / })).toHaveLength(drafts.length);
+    });
+
+    it('asks for confirmation and keeps the draft on Cancel', async () => {
+      await renderTours();
+      fireEvent.click(publishButton());
+      expect(dialog()).toHaveTextContent(tour.title);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(dialog()).not.toBeInTheDocument();
+      expect(publishTourAction).not.toHaveBeenCalled();
+    });
+
+    it('publishes the confirmed draft and reports it', async () => {
+      vi.mocked(publishTourAction).mockResolvedValue({ success: true, data: undefined });
+      await renderTours();
+      fireEvent.click(publishButton());
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: TOURS.PUBLISH_CONFIRM }));
+      });
+
+      expect(publishTourAction).toHaveBeenCalledWith(tour.id);
+      expect(showNotification).toHaveBeenCalledWith(TOURS.PUBLISHED, tour.title, 'success');
+      expect(dialog()).not.toBeInTheDocument();
+    });
+
+    it('shows the API’s error when the publish fails', async () => {
+      vi.mocked(publishTourAction).mockResolvedValue({
+        success: false,
+        errors: ['Add a departure and return date before publishing'],
+      });
+      await renderTours();
+      fireEvent.click(publishButton());
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: TOURS.PUBLISH_CONFIRM }));
+      });
+
+      expect(showNotification).toHaveBeenCalledWith(
+        'Error!',
+        'Add a departure and return date before publishing',
+        'error',
+      );
+      expect(dialog()).not.toBeInTheDocument();
+    });
+  });
+
+  describe('deleting a draft', () => {
+    const tour = MOCK_TOURS.find(({ status }) => status === 'draft')!;
+    // Delete sits in the card's ⋮ menu
+    const pickDelete = () => {
+      fireEvent.click(screen.getByRole('button', { name: `${TOURS.MORE_ACTIONS} ${tour.title}` }));
+      fireEvent.click(screen.getByRole('menuitem', { name: TOURS.DELETE }));
+    };
+    const dialog = () => screen.queryByRole('alertdialog', { name: TOURS.DELETE_TITLE });
+    const confirm = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: TOURS.DELETE_CONFIRM }));
+      });
+
+    beforeEach(() => vi.mocked(deleteTourAction).mockReset());
+
+    it('asks for confirmation and keeps the draft on Cancel', async () => {
+      await renderTours();
+      pickDelete();
       expect(dialog()).toHaveTextContent(tour.title);
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -211,45 +277,40 @@ describe('ToursContent', () => {
       expect(deleteTourAction).not.toHaveBeenCalled();
     });
 
-    it('deletes the confirmed tour and reports it', async () => {
+    it('deletes the confirmed draft, reports it and reloads the list', async () => {
       vi.mocked(deleteTourAction).mockResolvedValue({ success: true, data: undefined });
       await renderTours();
-      fireEvent.click(deleteIcon());
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: TOURS.DELETE_CONFIRM }));
-      });
+      pickDelete();
+      await confirm();
 
       expect(deleteTourAction).toHaveBeenCalledWith(tour.id);
       expect(showNotification).toHaveBeenCalledWith(TOURS.DELETED, tour.title, 'success');
+      expect(refresh).toHaveBeenCalled();
       expect(dialog()).not.toBeInTheDocument();
-      // Still on a page with other tours
-      expect(replace).not.toHaveBeenCalled();
     });
 
     it('shows the API’s error when the delete fails', async () => {
-      vi.mocked(deleteTourAction).mockResolvedValue({ success: false, errors: ['Tour not found'] });
-      await renderTours();
-      fireEvent.click(deleteIcon());
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: TOURS.DELETE_CONFIRM }));
+      vi.mocked(deleteTourAction).mockResolvedValue({
+        success: false,
+        errors: ['Tour has bookings'],
       });
+      await renderTours();
+      pickDelete();
+      await confirm();
 
-      expect(showNotification).toHaveBeenCalledWith('Error!', 'Tour not found', 'error');
+      expect(showNotification).toHaveBeenCalledWith('Error!', 'Tour has bookings', 'error');
+      expect(refresh).not.toHaveBeenCalled();
       expect(dialog()).not.toBeInTheDocument();
     });
 
     it('steps back a page after deleting the last tour on a later page', async () => {
       vi.mocked(deleteTourAction).mockResolvedValue({ success: true, data: undefined });
-      await renderTours(
-        { tours: [tour], page: 3, total: 25, pageCount: 3 },
-        { status: 'published' },
-      );
-      fireEvent.click(deleteIcon());
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: TOURS.DELETE_CONFIRM }));
-      });
+      await renderTours({ tours: [tour], page: 3, total: 25, pageCount: 3 });
+      pickDelete();
+      await confirm();
 
-      expect(replace).toHaveBeenCalledWith('/tours?page=2&status=published', { scroll: false });
+      expect(replace).toHaveBeenCalledWith('/tours?page=2', { scroll: false });
+      expect(refresh).not.toHaveBeenCalled();
     });
   });
 });

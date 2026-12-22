@@ -22,7 +22,8 @@ const meta = {
   },
   args: {
     tour: MOCK_TOURS[0],
-    onDuplicate: fn(),
+    onPublish: fn(),
+    onDelete: fn(),
   },
 } satisfies Meta<typeof TourCard>;
 
@@ -56,6 +57,10 @@ export const BookedSeatsUnknown: Story = {
   args: { tour: { ...MOCK_TOURS[0], bookedSeats: undefined } },
 };
 
-export const WithoutDuplicate: Story = {
-  args: { onDuplicate: undefined },
+export const Ongoing: Story = {
+  args: { tour: { ...MOCK_TOURS[0], status: 'ongoing' } },
+};
+
+export const Completed: Story = {
+  args: { tour: { ...MOCK_TOURS[0], status: 'completed' } },
 };

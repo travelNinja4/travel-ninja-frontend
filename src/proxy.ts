@@ -22,8 +22,7 @@ export async function proxy(request: NextRequest) {
   // Access token expired but the refresh token may still be valid (remember me, or the same
   // browser session): refresh here, the one place page requests can save the new cookies
   const refreshToken = request.cookies.get(AUTH_COOKIES.REFRESH_TOKEN)?.value;
-  const refreshed =
-    refreshToken && (await refreshSession(refreshToken, request.headers.get('user-agent')));
+  const refreshed = refreshToken && (await refreshSession(refreshToken, request.headers));
 
   if (!refreshed) {
     return NextResponse.redirect(new URL(ROUTES.LOGIN, request.url));
