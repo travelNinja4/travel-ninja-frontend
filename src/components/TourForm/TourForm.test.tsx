@@ -304,8 +304,9 @@ describe('TourForm', () => {
           selector: '[role="alert"], p, span',
         }),
       ).toBeInTheDocument();
-      expect(screen.getByText(`${TOUR_FORM.KEEP_INCLUSIONS} Breakfast`)).toBeInTheDocument();
-      expect(screen.getByText(`${TOUR_FORM.NO_NEW_EXCLUSIONS} Visa`)).toBeInTheDocument();
+      // The policy card renders its errors separately, possibly a frame later on a slow machine
+      expect(await screen.findByText(`${TOUR_FORM.KEEP_INCLUSIONS} Breakfast`)).toBeInTheDocument();
+      expect(await screen.findByText(`${TOUR_FORM.NO_NEW_EXCLUSIONS} Visa`)).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
     });
 
