@@ -143,6 +143,10 @@ export const ROUTES = {
   AGENCY_PROFILE: '/agency-profile',
 } as const;
 
+export const NOTIFICATION = {
+  DISMISS: 'Dismiss notification',
+};
+
 export const NOTIFICATION_TYPES: Record<string, NotificationType> = {
   SUCCESS: 'success',
   ERROR: 'error',
@@ -242,6 +246,7 @@ export const TOURS = {
   EDIT: 'Edit',
   VIEW: 'View',
   DUPLICATE: 'Duplicate',
+  MORE_ACTIONS: 'More actions for',
   DELETE: 'Delete',
   DELETE_TITLE: 'Delete this tour?',
   DELETE_DESCRIPTION: 'will be removed with its itinerary and photos. This can’t be undone.',
@@ -376,6 +381,10 @@ export const TOUR_FORM = {
   CREATE_TITLE: 'Create tour',
   CREATE_DESCRIPTION: 'Build a departure guests can discover and book.',
   EDIT_TITLE: 'Edit tour',
+  DUPLICATE_TITLE: 'Duplicate tour',
+  LOADING: 'Loading tour',
+  DUPLICATE_DESCRIPTION:
+    'A copy of the tour with its photos. Pick new dates, then save it as a draft or publish it.',
   SAVE_DRAFT: 'Save draft',
   PUBLISH: 'Publish',
   UPDATE: 'Update',

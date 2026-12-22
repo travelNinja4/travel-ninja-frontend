@@ -9,6 +9,7 @@ import type {
   CreateTourPayload,
   Tour,
   TourDetails,
+  TourDuplicate,
   TourPage,
   TourPhoto,
   TourSearch,
@@ -69,8 +70,19 @@ export const tourService = {
   },
 
   /**
+   * One of the signed-in agency's tours, shaped like the create form, to prefill the duplicate
+   * tour screen. Saves nothing. Throws an ApiError with status 404 when the tour doesn't exist or
+   * belongs to another agency. Not cached, so it copies the latest saved values.
+   */
+  async getDuplicate(id: number): Promise<TourDuplicate> {
+    const res = await http.get<{ data: TourDuplicate }>(`/agency/tours/${id}/duplicate`);
+    return res.data;
+  },
+
+  /**
    * Creates a tour owned by the signed-in agency, as a draft or published depending on
-   * `payload.status`. Throws an ApiError with status 400 for an unknown or inactive category,
+   * `payload.status`. With `duplicateOfTourId` it saves a duplicate, copying the source's photos
+   * listed in `copyMediaIds`. Throws an ApiError with status 400 for an unknown or inactive category,
    * 403 for a non-agency user and 422 when the API rejects a field.
    */
   async createTour(payload: CreateTourPayload): Promise<TourDetails> {

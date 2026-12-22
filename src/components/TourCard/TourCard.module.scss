@@ -8,7 +8,7 @@ styles specific to the TourCard component
   title ........................ status
   destination
   stats (2 x 2)
-  footer: ........ Duplicate  Edit + Publish (drafts) / View
+  footer: ⋮ menu ........ Edit + Publish (drafts) / View
 
 The body grows, so cards in the same grid row keep
 their footers aligned when a title wraps.
@@ -132,8 +132,8 @@ their footers aligned when a title wraps.
 .footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
   background-color: var(--color-surface-sunken);
@@ -141,6 +141,13 @@ their footers aligned when a title wraps.
   @include respond-to(tablet) {
     padding-inline: var(--space-6);
   }
+}
+
+// Edit / View and Publish, on the right of the ⋮ menu
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 %action {
@@ -195,22 +202,9 @@ their footers aligned when a title wraps.
   }
 }
 
-.duplicate {
-  @extend %action;
-  border: 0;
-  background-color: transparent;
-  color: var(--color-text-secondary);
-
-  &:hover {
-    background-color: var(--color-surface-hover);
-    color: var(--color-text);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .edit,
-  .publish,
-  .duplicate {
+  .publish {
     transition: none;
   }
 }

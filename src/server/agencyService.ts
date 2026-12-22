@@ -4,10 +4,23 @@
  */
 
 import 'server-only';
+import { cache } from 'react';
 import { http } from './http';
-import type { AgencyProfile, UpdateAgencyProfilePayload } from '@/constants/types';
+import type { AgencyMe, AgencyProfile, UpdateAgencyProfilePayload } from '@/constants/types';
+
+/**
+ * Who is signed in: the agency's user account and its registration details. Wrapped in React's
+ * `cache`, so the layout and any page rendering in the same request share one backend call.
+ * Throws an ApiError with status 401 when the session is invalid and 403 for a non-agency user.
+ */
+const getMe = cache(async (): Promise<AgencyMe> => {
+  const res = await http.get<{ data: AgencyMe }>('/agency/me');
+  return res.data;
+});
 
 export const agencyService = {
+  getMe,
+
   /**
    * The signed-in agency's profile. Throws an ApiError with status 403 for a non-agency user and
    * 404 when the agency has no profile yet. Not cached, so the screen always opens on the latest

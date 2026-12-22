@@ -3,6 +3,9 @@
  * (breadcrumb and actions) and the page content. Only the content scrolls;
  * the sidebar and header stay put.
  *
+ * It only renders what it's given; app routes use AgencyLayout, which fetches
+ * the signed-in agency and passes its name in.
+ *
  * Breakpoints are handled in CSS (no resize listeners), so this stays a
  * server component:
  * - phone   < 768px   rows: Sidebar's top bar, then content
@@ -36,12 +39,17 @@ interface BaseLayoutProps {
    * The page content rendered beside the sidebar.
    */
   children: ReactNode;
+
+  /**
+   * Signed-in agency shown in the sidebar footer.
+   */
+  agencyName?: string;
 }
 
-export default function BaseLayout({ children }: BaseLayoutProps) {
+export default function BaseLayout({ children, agencyName }: BaseLayoutProps) {
   return (
     <div data-testid="BaseLayoutTest" className={styles.container}>
-      <Sidebar onSignOut={logoutAction} />
+      <Sidebar agencyName={agencyName} onSignOut={logoutAction} />
       <div className={styles.content}>
         <AppHeader />
         <main className={styles.mainContent}>{children}</main>

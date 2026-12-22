@@ -16,7 +16,8 @@ const meta = {
   },
   args: {
     tours: MOCK_TOURS,
-    onDuplicate: fn(),
+    onPublish: fn(),
+    onDelete: fn(),
   },
 } satisfies Meta<typeof TourList>;
 

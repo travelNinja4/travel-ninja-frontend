@@ -13,22 +13,27 @@
  * - Dropdowns show the chosen value straight away (optimistic) and add a
  *   history entry; searches replace the current entry, so Back doesn't step
  *   through every term typed.
- * - A draft card's Publish asks for confirmation first. The publish action
- *   refreshes the page in the same response, so the card comes back with its
- *   new status. Tours are deleted from their details screen.
+ * - A draft card's Publish, and Delete in its ⋮ menu, ask for confirmation
+ *   first. Publishing refreshes the page in the same response, so the card
+ *   comes back with its new status; after a delete the list reloads without
+ *   the tour, and deleting the last tour of a later page steps back a page.
  */
 'use client';
 
 import { use, useCallback, useMemo, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { Trash2 } from 'lucide-react';
 import clsx from 'clsx';
+import { deleteTourAction } from '@/actions/tours';
+import { useNotification } from '@/providers/NotificationProvider';
+import ConfirmDialog from '../ConfirmDialog';
 import Dropdown from '../Dropdown';
 import type { DropdownOption } from '../Dropdown/Dropdown';
 import Pagination from '../Pagination';
 import PublishTourDialog from '../PublishTourDialog';
 import SearchInput from '../SearchInput';
 import TourList from '../TourList';
-import { TOURS } from '@/constants/strings';
+import { NOTIFICATION_TYPES, STRINGS, TOURS } from '@/constants/strings';
 import type { MetaOptions, Tour, TourPage, TourSearch, TourStatusFilter } from '@/constants/types';
 import { toursHref } from '@/utils/toursQuery';
 import styles from './Tours.module.scss';
@@ -70,8 +75,11 @@ export default function ToursContent({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isSearching, startSearch] = useTransition();
-  // The draft waiting for the user to confirm publishing it
+  const { showNotification } = useNotification();
+  const [isDeleting, startDelete] = useTransition();
+  // The draft waiting for the user to confirm publishing or deleting it
   const [tourToPublish, setTourToPublish] = useState<Tour | null>(null);
+  const [tourToDelete, setTourToDelete] = useState<Tour | null>(null);
   // Shows the chosen filters straight away, while their tours load
   const [selected, setSelected] = useOptimistic(filters);
 
@@ -127,6 +135,28 @@ export default function ToursContent({
   // Stable, so the cards (memoized) don't re-render when this component does
   const askToPublish = useCallback((tour: Tour) => setTourToPublish(tour), []);
   const closePublish = useCallback(() => setTourToPublish(null), []);
+  const askToDelete = useCallback((tour: Tour) => setTourToDelete(tour), []);
+
+  const deleteTour = (tour: Tour) => {
+    startDelete(async () => {
+      const result = await deleteTourAction(tour.id);
+      setTourToDelete(null);
+      if (!result.success) {
+        result.errors.forEach((message) =>
+          showNotification(STRINGS.ERROR, message, NOTIFICATION_TYPES.ERROR),
+        );
+        return;
+      }
+      showNotification(TOURS.DELETED, tour.title, NOTIFICATION_TYPES.SUCCESS);
+      // The action doesn't refresh (the details screen leaves instead), so reload the list here.
+      // That was the only tour on this page: show the one before rather than an empty page.
+      if (tours.length === 1 && page > 1) {
+        router.replace(toursHref({ ...filters, page: page - 1 }), { scroll: false });
+      } else {
+        router.refresh();
+      }
+    });
+  };
 
   let empty: { title?: string; description?: string } = {};
   if (tours.length === 0 && page > 1) {
@@ -165,6 +195,7 @@ export default function ToursContent({
           tours={tours}
           total={total}
           onPublish={askToPublish}
+          onDelete={askToDelete}
           emptyTitle={empty.title}
           emptyDescription={empty.description}
           pagination={
@@ -178,6 +209,24 @@ export default function ToursContent({
       </div>
 
       <PublishTourDialog tour={tourToPublish} onClose={closePublish} />
+
+      <ConfirmDialog
+        open={tourToDelete !== null}
+        tone="danger"
+        icon={Trash2}
+        title={TOURS.DELETE_TITLE}
+        description={
+          tourToDelete && (
+            <>
+              <strong>{tourToDelete.title}</strong> {TOURS.DELETE_DESCRIPTION}
+            </>
+          )
+        }
+        confirmLabel={TOURS.DELETE_CONFIRM}
+        loading={isDeleting}
+        onConfirm={() => tourToDelete && deleteTour(tourToDelete)}
+        onCancel={() => setTourToDelete(null)}
+      />
     </div>
   );
 }
