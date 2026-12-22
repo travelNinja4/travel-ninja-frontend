@@ -60,8 +60,14 @@ The border lives on `.field` (not the input) so it wraps the icons, and
     cursor: not-allowed;
   }
 
+  // Shows a value that can't change: no text cursor, caret or hover, as nothing can be typed
   &.readOnly {
     background-color: var(--color-surface-sunken);
+    cursor: default;
+
+    &:hover {
+      border-color: var(--color-border-strong);
+    }
   }
 }
 
@@ -85,6 +91,17 @@ The border lives on `.field` (not the input) so it wraps the icons, and
   &:disabled {
     color: var(--color-text-disabled);
     cursor: not-allowed;
+  }
+
+  // Still focusable, so screen readers reach the value, but without a blinking caret
+  &:read-only:not(:disabled) {
+    cursor: default;
+    caret-color: transparent;
+  }
+
+  // A read-only date can't be picked, so its calendar button would do nothing
+  &:read-only::-webkit-calendar-picker-indicator {
+    display: none;
   }
 }
 

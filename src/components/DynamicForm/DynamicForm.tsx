@@ -112,7 +112,7 @@ export interface FieldConfig {
   dialCode?: string;
   /** Choices for a `select` field */
   options?: DropdownOption<string>[];
-  /** Lowest value of a `number` field, or earliest `"YYYY-MM-DD"` of a `date` field */
+  /** Earliest `"YYYY-MM-DD"` of a `date` field (a `number` field is checked by the schema) */
   min?: number | string;
   disabled?: boolean;
   /** Shows a text field's value without letting it be changed, e.g. details owned elsewhere */
@@ -254,17 +254,21 @@ export default function DynamicForm<T extends FieldValues>({
           />
         );
 
+      // A number is a plain text box with the numeric keypad: no spinner arrows, and the
+      // wheel or arrow keys can't change it by accident. `valueAsNumber` still reads it as a number.
       case 'number':
       case 'date':
         return (
           <InputField
             label={field.label}
-            type={field.type}
+            type={field.type === 'number' ? 'text' : field.type}
             inputMode={field.type === 'number' ? 'numeric' : undefined}
-            min={field.min}
+            min={field.type === 'date' ? field.min : undefined}
             placeholder={field.placeholder}
             required={field.required}
             disabled={field.disabled}
+            readOnly={field.readOnly}
+            helperText={field.helperText}
             className={field.className}
             error={errorOf(field)}
             {...register(field.name as Path<T>, {

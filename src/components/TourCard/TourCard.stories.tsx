@@ -23,6 +23,7 @@ const meta = {
   args: {
     tour: MOCK_TOURS[0],
     onDuplicate: fn(),
+    onPublish: fn(),
   },
 } satisfies Meta<typeof TourCard>;
 

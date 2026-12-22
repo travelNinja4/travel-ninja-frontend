@@ -25,6 +25,7 @@ export const STATUS_TONES = [
   'published',
   'draft',
   'archived',
+  'ongoing',
   'confirmed',
   'pending',
   'cancelled',

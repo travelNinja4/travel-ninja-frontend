@@ -89,6 +89,16 @@ export const tourService = {
   },
 
   /**
+   * Makes a draft live. The returned status is `published`, or `ongoing` / `completed` when its
+   * dates have already started / ended. Throws an ApiError with status 400 when the tour has no
+   * departure or return date, and 404 when it doesn't exist or belongs to another agency.
+   */
+  async publishTour(id: number): Promise<TourDetails> {
+    const res = await http.post<{ data: TourDetails }>(`/agency/tours/${id}/publish`, undefined);
+    return res.data;
+  },
+
+  /**
    * Deletes one of the signed-in agency's tours with its itinerary and photos. Throws an ApiError
    * with status 404 when the tour doesn't exist or belongs to another agency.
    */

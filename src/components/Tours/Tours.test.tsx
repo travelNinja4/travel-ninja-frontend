@@ -7,7 +7,7 @@ import type { TourPage } from '@/constants/types';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // The real action reaches server-only code
-vi.mock('@/actions/tours', () => ({ deleteTourAction: vi.fn() }));
+vi.mock('@/actions/tours', () => ({ publishTourAction: vi.fn() }));
 
 const filterOptions = Promise.resolve(MOCK_FILTER_OPTIONS);
 

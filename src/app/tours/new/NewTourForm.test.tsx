@@ -32,7 +32,7 @@ const values = {
   returnDate: '2026-11-22',
   price: 15000,
   capacity: 12,
-  guide: 'arjun',
+  guide: 'Arjun Mehta',
   itinerary: [{ title: 'Arrival', location: 'Panaji', description: 'Check in' }],
   inclusions: '',
   exclusions: '',
@@ -51,9 +51,7 @@ vi.mock('@/components/TourForm', () => ({
 }));
 
 describe('NewTourForm', () => {
-  const guides = [{ value: 'arjun', label: 'Arjun Mehta' }];
-
-  const setup = () => render(<NewTourForm categories={[]} guides={guides} />);
+  const setup = () => render(<NewTourForm categories={[]} />);
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
   beforeEach(() => {

@@ -93,7 +93,11 @@ export type PendingVerification = {
   email: string;
 };
 
-export type TourStatus = 'draft' | 'published' | 'archived';
+/**
+ * Agencies set draft / published; the API moves a published tour to ongoing / completed as its
+ * dates start / end.
+ */
+export type TourStatus = 'draft' | 'published' | 'ongoing' | 'completed';
 
 /** A tour as returned by the tours API. */
 export type Tour = {
@@ -195,8 +199,24 @@ export type TourDetails = Tour & {
   itinerary: TourItineraryDay[];
   /** Gallery photos only: the cover is `coverImageUrl` */
   gallery: TourPhoto[];
+  /** What the agency may change right now (the same rules PATCH enforces) */
+  editRules?: TourEditRules;
   createdAt: string;
   updatedAt: string;
+};
+
+/** `editRules` of GET /agency/tours/{id} */
+export type TourEditRules = {
+  /** Fields that can't change (sending them unchanged is fine) */
+  lockedFields: string[];
+  /** Editable fields that can only change one way, e.g. `{ inclusions: 'add_only' }` */
+  restrictions: Record<string, string>;
+  /** Lowest capacity allowed: the booked seats, at least 1 */
+  minCapacity: number;
+  canUnpublish: boolean;
+  /** Draft or published, with no bookings */
+  canDelete: boolean;
+  canEditMedia: boolean;
 };
 
 /** Fields of the "Basics" section of the tour form */

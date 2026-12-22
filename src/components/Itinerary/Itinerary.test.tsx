@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ITINERARY } from '@/constants/strings';
+import { ITINERARY, TOUR_FORM } from '@/constants/strings';
 import type { TourItinerary } from '@/constants/types';
 import Itinerary, { EMPTY_DAY } from './Itinerary';
 import { itinerarySchema } from './ItinerarySchema';
@@ -57,6 +57,16 @@ describe('Itinerary', () => {
       target: { value: description },
     });
   };
+
+  it('lets only the wording change with fixedDays', () => {
+    setup({
+      fixedDays: true,
+      defaultValues: { itinerary: [EMPTY_DAY, EMPTY_DAY] },
+    });
+    expect(screen.getByText(TOUR_FORM.WORDING_ONLY_HINT)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ITINERARY.ADD_DAY })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ITINERARY.REMOVE_DAY })).not.toBeInTheDocument();
+  });
 
   it('starts with one untitled day', () => {
     setup();

@@ -4,12 +4,10 @@
  *
  * @example
  * ```ts
- * const guides = withGuide(TOUR_GUIDES, tour.guide);
- * const values = toTourFormValues(tour, guides);
+ * const values = toTourFormValues(tour);
  * ```
  */
 
-import type { DropdownOption } from '@/components/Dropdown/Dropdown';
 import type {
   CreateTourPayload,
   MetaOption,
@@ -19,12 +17,11 @@ import type {
   UpdateTourPayload,
 } from '@/constants/types';
 
-const matchesGuide = (guide: string) => (option: DropdownOption<string>) =>
-  option.value === guide || option.label === guide;
-
-/** `guides` plus the tour's own guide when the list doesn't have it, so the field never shows blank */
-export const withGuide = (guides: DropdownOption<string>[], guide?: string) =>
-  !guide || guides.some(matchesGuide(guide)) ? guides : [...guides, { value: guide, label: guide }];
+/**
+ * Whether the agency can still change the tour: everything on a draft, some fields on a published
+ * tour (see its `editRules`). Ongoing and completed tours are read-only.
+ */
+export const canEditTour = (status: TourStatus) => status === 'draft' || status === 'published';
 
 /** `categories` plus the tour's own category when it's no longer active */
 export const withCategory = (categories: MetaOption[], category?: MetaOption) =>
@@ -36,20 +33,14 @@ export const withCategory = (categories: MetaOption[], category?: MetaOption) =>
 const toLines = (items: string[] | null) => (items ?? []).join('\n');
 
 /** The non-blank lines of an Inclusions or Exclusions box */
-const fromLines = (text: string) =>
+export const fromLines = (text: string) =>
   text
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 
-/**
- * The form values of a saved tour. `guides` should already include the tour's guide
- * (see `withGuide`); the API may send either its value or its label.
- */
-export const toTourFormValues = (
-  tour: TourDetails,
-  guides: DropdownOption<string>[],
-): TourFormValues => ({
+/** The form values of a saved tour */
+export const toTourFormValues = (tour: TourDetails): TourFormValues => ({
   title: tour.title,
   destination: tour.destination,
   categoryId: String(tour.categoryId),
@@ -64,7 +55,7 @@ export const toTourFormValues = (
   returnDate: tour.returnDate,
   price: tour.price,
   capacity: tour.capacity,
-  guide: guides.find(matchesGuide(tour.guide))?.value ?? '',
+  guide: tour.guide ?? '',
   itinerary: [...(tour.itinerary ?? [])]
     .sort((a, b) => a.day - b.day)
     .map(({ title, location, description }) => ({ title, location, description })),
@@ -74,15 +65,10 @@ export const toTourFormValues = (
 });
 
 /**
- * The POST /agency/tours/create-tour body for valid form values. The guide is sent by its display name,
- * and itinerary days are numbered from 1 in the order they appear. Photos aren't part of it:
+ * The POST /agency/tours/create-tour body for valid form values. Itinerary days are numbered from 1 in the order they appear. Photos aren't part of it:
  * they're uploaded once the tour exists (see `toPhotoChanges` and `saveTourPhotos`).
  */
-export const toTourPayload = (
-  values: TourFormValues,
-  status: TourStatus,
-  guides: DropdownOption<string>[],
-): CreateTourPayload => ({
+export const toTourPayload = (values: TourFormValues, status: TourStatus): CreateTourPayload => ({
   title: values.title,
   destination: values.destination,
   categoryId: Number(values.categoryId),
@@ -92,7 +78,7 @@ export const toTourPayload = (
   returnDate: values.returnDate,
   price: values.price,
   capacity: values.capacity,
-  guide: guides.find(matchesGuide(values.guide))?.label ?? values.guide,
+  guide: values.guide,
   inclusions: fromLines(values.inclusions),
   exclusions: fromLines(values.exclusions),
   cancellation: values.cancellationPolicy || undefined,
@@ -141,17 +127,16 @@ export const hasPhotoChanges = ({ cover, gallery, removed }: PhotoChanges) =>
 /**
  * The PATCH /agency/tours/{id} body for valid form values: only the fields that differ from the saved
  * tour, so an untouched form gives `{}`. The saved tour goes through the same conversion first,
- * so differences in how the API stores a value (guide by value or label, day order) don't count
+ * so differences in how the API stores a value (e.g. day order) don't count
  * as changes. A cleared optional text field is sent as '' so the API clears it too.
  */
 export const toTourUpdatePayload = (
   values: TourFormValues,
   tour: TourDetails,
-  guides: DropdownOption<string>[],
 ): UpdateTourPayload => {
-  const saved = toTourPayload(toTourFormValues(tour, guides), tour.status, guides);
+  const saved = toTourPayload(toTourFormValues(tour), tour.status);
   return Object.fromEntries(
-    Object.entries(toTourPayload(values, tour.status, guides))
+    Object.entries(toTourPayload(values, tour.status))
       .filter(
         ([key, value]) =>
           JSON.stringify(value) !== JSON.stringify(saved[key as keyof CreateTourPayload]),
