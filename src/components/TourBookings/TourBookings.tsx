@@ -1,11 +1,12 @@
 /**
- * One tour's bookings screen: title and description above the toolbar and
- * bookings table (TourBookingsContent).
+ * One tour's bookings screen: the tour's name, destination and departure
+ * date (TourBookingsHeader) above the search box and bookings table
+ * (TourBookingsContent).
  *
  * Pass the page of bookings as a promise the page started without awaiting
- * it: the header paints straight away and the table streams in behind a
- * skeleton when the bookings arrive. It holds no state, so it stays a Server
- * Component; only TourBookingsContent ships JavaScript for the search and filter.
+ * it: a skeleton paints straight away and the header and table stream in when
+ * it arrives. It holds no state, so it stays a Server
+ * Component; only TourBookingsContent ships JavaScript for the search.
  *
  * @example
  * ```tsx
@@ -19,11 +20,10 @@
  */
 
 import { Suspense } from 'react';
-import Typography from '../Typography';
 import TourBookingsContent from './TourBookingsContent';
+import TourBookingsHeader, { TourBookingsHeaderSkeleton } from './TourBookingsHeader';
 import TourBookingsSkeleton from './TourBookingsSkeleton';
-import { BOOKINGS } from '@/constants/strings';
-import type { TourBookingPage, TourBookingSearch } from '@/constants/types';
+import type { TourBookingPage } from '@/constants/types';
 import styles from './TourBookings.module.scss';
 
 /**
@@ -41,25 +41,20 @@ interface TourBookingsProps {
   bookings: Promise<TourBookingPage>;
 
   /**
-   * The search and status the bookings were fetched with, from the URL.
+   * The search term the bookings were fetched with, from the URL.
    */
-  filters?: TourBookingSearch;
+  search?: string;
 }
 
-export default function TourBookings({ tourId, bookings, filters }: TourBookingsProps) {
+export default function TourBookings({ tourId, bookings, search }: TourBookingsProps) {
   return (
     <div data-testid="TourBookingsTest" className={styles.page}>
-      <header className={styles.heading}>
-        <Typography variant="heading-1" tag="h1">
-          {BOOKINGS.PAGE_TITLE}
-        </Typography>
-        <Typography variant="body-lg" className={styles.description}>
-          {BOOKINGS.TOUR_PAGE_DESCRIPTION}
-        </Typography>
-      </header>
+      <Suspense fallback={<TourBookingsHeaderSkeleton />}>
+        <TourBookingsHeader bookingsPromise={bookings} />
+      </Suspense>
 
       <Suspense fallback={<TourBookingsSkeleton />}>
-        <TourBookingsContent tourId={tourId} bookingsPromise={bookings} filters={filters} />
+        <TourBookingsContent tourId={tourId} bookingsPromise={bookings} search={search} />
       </Suspense>
     </div>
   );

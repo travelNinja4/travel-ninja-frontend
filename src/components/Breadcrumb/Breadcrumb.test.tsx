@@ -36,11 +36,12 @@ describe('Breadcrumb', () => {
       />,
     );
 
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    // hidden: jsdom applies the phone styles, which fold the Dashboard crumb
+    expect(screen.getAllByRole('link', { hidden: true })).toHaveLength(1);
     expect(screen.getByText('Insights')).not.toHaveAttribute('aria-current');
   });
 
-  it('adds the phone ellipsis only when there are middle crumbs', () => {
+  it('folds all but the last two crumbs on phones, keeping the parent link', () => {
     const { rerender } = render(
       <Breadcrumb items={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Tours' }]} />,
     );
@@ -55,8 +56,9 @@ describe('Breadcrumb', () => {
         ]}
       />,
     );
-    // Purely visual; the middle crumbs it replaces stay in the DOM for wider screens
+    // Purely visual; the crumbs it replaces stay in the DOM for wider screens
     expect(screen.getByText('…').closest('li')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByRole('link', { name: 'Tours', hidden: true })).toBeInTheDocument();
+    expect(screen.getByText('Dashboard').closest('li')).toHaveClass('folded');
+    expect(screen.getByRole('link', { name: 'Tours' })).toHaveAttribute('href', '/tours');
   });
 });

@@ -1,15 +1,15 @@
 /**
- * A tour's bookings screen keeps its page and filters in the URL
- * (`/bookings/4?page=2&status=pending&q=sneha`), so they survive a refresh,
+ * A tour's bookings screen keeps its page and search in the URL
+ * (`/bookings/4?page=2&q=sneha`), so they survive a refresh,
  * work with the back button and can be shared. These read and build those URLs.
  */
 
-import { BOOKING_STATUS_LABEL, ROUTES } from '@/constants/strings';
-import type { BookingStatus, TourBookingSearch } from '@/constants/types';
+import { ROUTES } from '@/constants/strings';
 
-export interface TourBookingsQuery extends TourBookingSearch {
+export interface TourBookingsQuery {
   /** 1-based */
   page: number;
+  search?: string;
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -24,27 +24,23 @@ const positiveInt = (value: string | undefined) => {
   return Number.isInteger(number) && number > 0 ? number : undefined;
 };
 
-/** Reads the page and filters from a page's searchParams. Invalid values fall back to page 1 and no filter. */
+/** Reads the page and search from a page's searchParams. Invalid values fall back to page 1 and no search. */
 export function parseTourBookingsQuery(searchParams: SearchParams): TourBookingsQuery {
-  const status = first(searchParams.status);
   const search = first(searchParams.q)?.trim().slice(0, MAX_SEARCH_LENGTH);
 
   return {
     page: positiveInt(first(searchParams.page)) ?? 1,
     search: search || undefined,
-    status:
-      status && Object.hasOwn(BOOKING_STATUS_LABEL, status) ? (status as BookingStatus) : undefined,
   };
 }
 
-/** `(4, { page: 2, status: 'pending' })` -> `"/bookings/4?page=2&status=pending"`. Page 1 and unset filters are left out. */
+/** `(4, { page: 2, search: 'sneha' })` -> `"/bookings/4?page=2&q=sneha"`. Page 1 and an empty search are left out. */
 export function tourBookingsHref(
   tourId: number,
-  { page = 1, search, status }: Partial<TourBookingsQuery> = {},
+  { page = 1, search }: Partial<TourBookingsQuery> = {},
 ): string {
   const query = new URLSearchParams();
   if (page > 1) query.set('page', String(page));
-  if (status) query.set('status', status);
   if (search) query.set('q', search);
 
   const base = `${ROUTES.BOOKINGS}/${tourId}`;

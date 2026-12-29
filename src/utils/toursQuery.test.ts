@@ -1,4 +1,4 @@
-import { parseToursQuery, toursHref } from './toursQuery';
+import { bookingsHref, parseToursQuery, toursHref } from './toursQuery';
 
 describe('parseToursQuery', () => {
   it('reads the page, search and filters', () => {
@@ -48,5 +48,12 @@ describe('toursHref', () => {
     const query = { page: 2, search: 'goa & co', status: 'draft' as const, categoryId: 3 };
     const params = new URL(toursHref(query), 'http://x').searchParams;
     expect(parseToursQuery(Object.fromEntries(params))).toEqual(query);
+  });
+});
+
+describe('bookingsHref', () => {
+  it('builds the bookings URL, leaving out defaults', () => {
+    expect(bookingsHref({ page: 1, search: '' })).toBe('/bookings');
+    expect(bookingsHref({ page: 2, search: 'goa' })).toBe('/bookings?page=2&q=goa');
   });
 });

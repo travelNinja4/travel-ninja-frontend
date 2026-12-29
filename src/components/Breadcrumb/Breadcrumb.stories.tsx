@@ -39,7 +39,7 @@ export const DeepTrail: Story = {
   },
 };
 
-// Phones fold the middle crumbs into "…"
+// Phones fold the crumbs before the last two into "…"
 export const DeepTrailMobile: Story = {
   ...DeepTrail,
   globals: { viewport: { value: 'mobile1' } },

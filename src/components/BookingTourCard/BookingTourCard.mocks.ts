@@ -1,17 +1,11 @@
 import { MOCK_TOURS } from '../TourCard/TourCard.mocks';
 import type { BookingTour } from '@/constants/types';
 
-/** Bookings summaries for the first tours, in MOCK_TOURS order */
-const SUMMARIES: Pick<BookingTour, 'bookingCount' | 'collected' | 'pendingCount'>[] = [
-  { bookingCount: 5, collected: 112500, pendingCount: 1 },
-  { bookingCount: 5, collected: 264000 },
-  { bookingCount: 4, collected: 89400, pendingCount: 1 },
-  { bookingCount: 4, collected: 346500 },
-  { bookingCount: 2, collected: 48000 },
-];
+/** Requests waiting to be confirmed on the first tours, in MOCK_TOURS order */
+const PENDING_COUNTS = [1, 0, 1];
 
-/** Sample tours with their bookings summary, for stories and tests. */
+/** Sample tours as the bookings screen shows them, for stories and tests. */
 export const MOCK_BOOKING_TOURS: BookingTour[] = MOCK_TOURS.map((tour, index) => ({
   ...tour,
-  ...SUMMARIES[index],
+  pendingCount: PENDING_COUNTS[index],
 }));

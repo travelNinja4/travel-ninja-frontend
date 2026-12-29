@@ -3,8 +3,8 @@
  * is the current page.
  *
  * Fits any width without wrapping: long labels end in an ellipsis, and on
- * phones the crumbs between the first and the last fold into "…". Both are
- * CSS, so this renders the same on the server and the client.
+ * phones the crumbs before the last two fold into "…", so the link one level
+ * up is always there. Both are CSS, so this renders the same on the server and the client.
  *
  * @example
  * ```tsx
@@ -72,19 +72,18 @@ export default function Breadcrumb({
       <ol className={styles.list}>
         {items.map(({ label, href }, index) => {
           const isCurrent = index === lastIndex;
-          const isMiddle = index > 0 && !isCurrent;
+          const isFolded = index < lastIndex - 1;
 
           return (
             <Fragment key={href ?? `${index}-${label}`}>
-              {/* Phones only: stands in for the hidden middle crumbs */}
-              {isCurrent && lastIndex > 1 && (
+              {/* Phones only: stands in for the folded crumbs before it */}
+              {index > 0 && index === lastIndex - 1 && (
                 <li className={styles.ellipsis} aria-hidden="true">
-                  <Separator />
                   <span className={clsx(styles.crumb, styles.text)}>…</span>
                 </li>
               )}
 
-              <li className={clsx(styles.item, isMiddle && styles.middle)}>
+              <li className={clsx(styles.item, isFolded && styles.folded)}>
                 {index > 0 && <Separator />}
                 {href && !isCurrent ? (
                   <AppLink href={href} className={clsx(styles.crumb, styles.link)} title={label}>

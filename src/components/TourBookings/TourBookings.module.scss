@@ -5,14 +5,12 @@
 styles specific to the TourBookings component
 
   page
-    heading: title + description
+    heading (TourBookingsHeader): tour name, then destination
+      and departure date, wrapping onto two lines when narrow
     content (TourBookingsContent)
-      toolbar
-        phone   search / status, stacked
-        tablet  search filling the row, status beside it
-        laptop+ search (up to 27rem) and status on one row
-      bookings table (TourBookingTable, on DataTable): every
-      column on every screen, scrolling sideways when squeezed
+      toolbar: search (full width on phones, up to 27rem from tablet)
+      bookings table (TourBookingTable, on DataTable): on
+      phones the reference sits under the guest's name
 
 TourBookingsSkeleton reuses .content and .toolbar so the
 loading state has the same shape as the loaded page.
@@ -39,8 +37,25 @@ loading state has the same shape as the loaded page.
   color: var(--color-text);
 }
 
-.description {
+.title {
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
   color: var(--color-text-secondary);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  svg {
+    flex-shrink: 0;
+  }
 }
 
 .content {
@@ -56,25 +71,13 @@ loading state has the same shape as the loaded page.
 .toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
 
   @include respond-to(tablet) {
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem);
-  }
-
-  @include respond-to(laptop) {
-    grid-template-columns: minmax(0, 27rem) minmax(10rem, 14rem);
+    grid-template-columns: minmax(0, 27rem);
   }
 }
 
-// Same text size as the SearchInput beside it (both are InputField's 40px tall)
-.filter {
-  input {
-    font-size: 0.9375rem;
-  }
-}
-
-// The current page while a search or status change loads the new one
+// The current page while a search loads the new one
 .pending {
   opacity: 0.6;
   transition: opacity 0.15s ease;
@@ -100,49 +103,31 @@ loading state has the same shape as the loaded page.
   font-weight: 600;
 }
 
-// Long tour titles end in "…"; the full text is in the title tooltip
-.truncate {
+// The reference under the guest's name, on phones only
+.mobileReference {
   display: block;
-  max-width: 14rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.75rem;
 
-  @include respond-to(wide) {
-    max-width: 20rem;
+  @include respond-to(tablet) {
+    display: none;
   }
 }
 
-// Icon only: the booking reference is in its accessible name
-.actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
+// Tighter cells and wrapping names on phones, so nothing is cut off
+@media (max-width: #{$bp-tablet - 0.02px}) {
+  .table :is(th, td) {
+    padding-inline: var(--space-2);
 
-  &:hover {
-    background-color: var(--color-surface-hover);
-    color: var(--color-text);
+    &:last-child {
+      padding-inline-end: var(--space-3);
+    }
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus);
+  // The first column shown
+  .table .customer {
+    padding-inline-start: var(--space-3);
+    white-space: normal;
   }
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* -----------------------------
@@ -155,7 +140,15 @@ loading state has the same shape as the loaded page.
   animation: pulse 1.4s ease-in-out infinite;
 }
 
-// Same height as the search and status fields
+.skeletonTitle {
+  width: min(100%, 24rem);
+}
+
+.skeletonMeta {
+  width: min(80%, 18rem);
+}
+
+// Same height as the search box
 .skeletonField {
   height: 2.5rem;
 }

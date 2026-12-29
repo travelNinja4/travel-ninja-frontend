@@ -1,6 +1,6 @@
 /**
- * Placeholder for the Bookings component while the tours load: the tour
- * dropdown and a grid of card shapes, laid out like the loaded screen so
+ * Placeholder for the Bookings component while the tours load: the
+ * search box and a grid of card shapes, laid out like the loaded screen so
  * nothing jumps when the tours arrive.
  */
 
