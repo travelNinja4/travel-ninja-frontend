@@ -1,25 +1,48 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import Bookings from './Bookings';
 import { MOCK_BOOKING_TOURS } from '../BookingTourCard/BookingTourCard.mocks';
 import { BOOKINGS, TOURS } from '@/constants/strings';
 import type { BookingTourPage } from '@/constants/types';
 
-const renderLoaded = async () => {
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+
+const bookings = (overrides: Partial<BookingTourPage> = {}, search?: string) => (
+  <Bookings
+    tours={Promise.resolve({
+      tours: MOCK_BOOKING_TOURS,
+      page: 1,
+      total: MOCK_BOOKING_TOURS.length,
+      pageCount: 1,
+      ...overrides,
+    })}
+    search={search}
+  />
+);
+
+const renderLoaded = async (overrides?: Partial<BookingTourPage>, search?: string) => {
+  let rerender: ReturnType<typeof render>['rerender'] = () => {};
   await act(async () => {
-    render(
-      <Bookings
-        tours={Promise.resolve({
-          tours: MOCK_BOOKING_TOURS,
-          page: 1,
-          total: MOCK_BOOKING_TOURS.length,
-          pageCount: 1,
-        })}
-      />,
-    );
+    ({ rerender } = render(bookings(overrides, search)));
   });
+  // Renders again as a navigation would, with a new search from the URL
+  return (nextSearch?: string) =>
+    act(async () => {
+      rerender(bookings(overrides, nextSearch));
+    });
 };
 
+const searchBox = () => screen.getByRole('searchbox', { name: BOOKINGS.TOUR_SEARCH_PLACEHOLDER });
+
 describe('Bookings', () => {
+  beforeEach(() => {
+    replace.mockClear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the header and a skeleton while the tours load', () => {
     render(<Bookings tours={new Promise<BookingTourPage>(() => {})} />);
 
@@ -42,15 +65,52 @@ describe('Bookings', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('narrows the grid to the tour picked in the dropdown', async () => {
-    await renderLoaded();
-    const [tour] = MOCK_BOOKING_TOURS;
+  it('searches from page 1 once typing pauses', async () => {
+    await renderLoaded({ page: 3, pageCount: 3 });
 
-    fireEvent.click(screen.getByRole('combobox', { name: BOOKINGS.TOUR_FILTER }));
-    fireEvent.click(screen.getByRole('option', { name: tour.title }));
+    fireEvent.change(searchBox(), { target: { value: ' coorg ' } });
+    expect(replace).not.toHaveBeenCalled();
 
-    const headings = screen.getAllByRole('heading', { level: 3 });
-    expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent(tour.title);
+    act(() => vi.advanceTimersByTime(300));
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/bookings?q=coorg', { scroll: false });
+  });
+
+  it('shows every tour again when the search is cleared', async () => {
+    await renderLoaded({}, 'coorg');
+    expect(searchBox()).toHaveValue('coorg');
+
+    fireEvent.change(searchBox(), { target: { value: '' } });
+    expect(replace).toHaveBeenCalledWith('/bookings', { scroll: false });
+  });
+
+  it('keeps typed text when its own search lands, and follows the URL otherwise', async () => {
+    const navigate = await renderLoaded();
+    fireEvent.change(searchBox(), { target: { value: 'coorg ' } });
+    act(() => vi.advanceTimersByTime(300));
+
+    await navigate('coorg');
+    expect(searchBox()).toHaveValue('coorg ');
+
+    await navigate();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('keeps the search in the page links', async () => {
+    await renderLoaded({ total: 30, pageCount: 3 }, 'coorg');
+
+    const pagination = screen.getByRole('navigation', { name: 'Pagination' });
+    expect(within(pagination).getByRole('link', { name: 'Page 3' })).toHaveAttribute(
+      'href',
+      '/bookings?page=3&q=coorg',
+    );
+  });
+
+  it.each([
+    ['no published tours', 1, undefined, BOOKINGS.NO_TOURS_TITLE],
+    ['no matches', 1, 'goa', BOOKINGS.NO_TOUR_MATCHES_TITLE],
+    ['a page past the last one', 4, undefined, TOURS.PAGE_EMPTY_TITLE],
+  ])('explains %s', async (_, page, search, title) => {
+    await renderLoaded({ tours: [], total: 0, pageCount: 0, page }, search);
+    expect(screen.getByText(title)).toBeInTheDocument();
   });
 });

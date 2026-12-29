@@ -7,6 +7,23 @@ title: Release notes
 
 Newest release first. Each entry links to the user guide pages that changed, so the testing team knows what to check.
 
+## 29-12-2026
+
+### New
+
+- **Find a tour in Bookings.** Search the Bookings screen by tour name or destination. This replaces the **All tours** drop-down. See [Bookings](./user-guide/bookings.md#how-to-find-a-tour).
+
+### Improved
+
+- **Published tours in Bookings.** The Bookings screen now lists published tours only. For a trip that has started or ended, open its bookings from the tour's details. See [Bookings](./user-guide/bookings.md#business-rules).
+- **Tour cards in Bookings.** Each card shows the tour's cover photo, total seats and seats booked. The number of bookings and the amount collected are no longer shown. See [Bookings](./user-guide/bookings.md#the-tour-cards).
+- **A tour's bookings.** The tour's name, destination and departure date are now at the top, and the table is simpler: reference, customer, travelers and payment. The status filter is gone. See [Bookings](./user-guide/bookings.md#how-to-see-a-tours-bookings).
+
+### Fixed
+
+- **A tour's bookings not loading** after clicking **View bookings** is fixed. See [Bookings](./user-guide/bookings.md#how-to-see-a-tours-bookings).
+- **The breadcrumb skipping a level** inside a tour is fixed: you can now go back to **Bookings** or **Tours** in one click, on phones too. See [Finding your way around](./user-guide/navigation.md#the-page-header).
+
 ## 22-12-2026
 
 ### New

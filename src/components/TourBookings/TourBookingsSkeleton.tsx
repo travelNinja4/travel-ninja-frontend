@@ -1,6 +1,6 @@
 /**
  * Placeholder for the TourBookings component while the bookings load: the
- * toolbar and the table with placeholder rows, laid out like the loaded
+ * search box and the table with placeholder rows, laid out like the loaded
  * screen so nothing jumps when the bookings arrive.
  */
 
@@ -18,9 +18,7 @@ export default function TourBookingsSkeleton() {
       className={styles.content}
     >
       <div className={styles.toolbar}>
-        {Array.from({ length: 2 }, (_, index) => (
-          <div key={index} className={clsx(styles.skeletonBlock, styles.skeletonField)} />
-        ))}
+        <div className={clsx(styles.skeletonBlock, styles.skeletonField)} />
       </div>
       <TourBookingTable bookings={[]} loading />
     </div>

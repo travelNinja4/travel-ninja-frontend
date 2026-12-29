@@ -1,5 +1,5 @@
 import type { NotificationType } from '@/providers/NotificationProvider';
-import type { BookingStatus, TourStatus } from './types';
+import type { PaymentStatus, TourStatus } from './types';
 
 export const STRINGS = {
   APP_NAME: 'TravelNinja',
@@ -195,6 +195,12 @@ export const APP_HEADER = {
   NOTIFICATIONS: 'Notifications',
 };
 
+// Last breadcrumb of a screen whose URL ends in an id
+export const BREADCRUMB_DETAIL = {
+  TOUR: 'Tour details',
+  TOUR_BOOKINGS: 'Tour bookings',
+};
+
 export const SEARCH_INPUT = {
   PLACEHOLDER: 'Search tours or destinations...',
   CLEAR: 'Clear search',
@@ -300,12 +306,14 @@ export const TOUR_VIEW = {
 export const BOOKINGS = {
   PAGE_TITLE: 'Bookings',
   PAGE_DESCRIPTION: 'Open a tour to see who’s coming and confirm new requests.',
-  ALL_TOURS: 'All tours',
-  TOUR_FILTER: 'Filter by tour',
+  TOUR_SEARCH_PLACEHOLDER: 'Search by tour or destination...',
   LOADING: 'Loading tours',
-  BOOKINGS: 'Bookings',
-  SEATS: 'Seats',
-  COLLECTED: 'Collected',
+  NO_TOURS_TITLE: 'No published tours',
+  NO_TOURS_DESCRIPTION: 'Tours you publish will show up here.',
+  NO_TOUR_MATCHES_TITLE: 'No tours match your search',
+  NO_TOUR_MATCHES_DESCRIPTION: 'Try a different tour name or destination.',
+  TOTAL_SEATS: 'Total seats',
+  SEATS_BOOKED: 'Seats booked',
   TO_CONFIRM: 'to confirm',
   VIEW_BOOKINGS: 'View bookings',
   DEPARTED: 'departed',
@@ -314,25 +322,18 @@ export const BOOKINGS = {
   IN: 'in',
   DAYS: 'days',
   SEATS_FILLED: 'seats filled',
-  TOUR_PAGE_DESCRIPTION: 'Confirm requests, track payments, and open guest details.',
+  DEPARTS: 'Departs',
   SEARCH_PLACEHOLDER: 'Search reference or guest...',
-  ALL_STATUSES: 'All statuses',
-  STATUS_FILTER: 'Filter by status',
   LIST_LABEL: 'Bookings',
   REFERENCE: 'Reference',
   CUSTOMER: 'Customer',
-  TOUR: 'Tour',
-  DEPARTURE: 'Departure',
   TRAVELERS: 'Travelers',
-  AMOUNT: 'Amount',
-  STATUS: 'Status',
-  ACTIONS: 'Actions',
-  ACTIONS_FOR: 'Actions for',
+  PAYMENT: 'Payment',
   LOADING_BOOKINGS: 'Loading bookings',
   EMPTY_TITLE: 'No bookings yet',
   EMPTY_DESCRIPTION: 'Guests who book this tour will show up here.',
-  NO_MATCHES_TITLE: 'No bookings match your filters',
-  NO_MATCHES_DESCRIPTION: 'Try a different reference, guest name or status.',
+  NO_MATCHES_TITLE: 'No bookings match your search',
+  NO_MATCHES_DESCRIPTION: 'Try a different reference or guest name.',
   PAGE_EMPTY_TITLE: 'No bookings on this page',
   PAGE_EMPTY_DESCRIPTION: 'Go back to an earlier page to see the bookings.',
   LOAD_BOOKINGS_ERROR_TITLE: 'We couldn’t load these bookings',
@@ -558,11 +559,10 @@ export const TOUR_STATUS_LABEL: Record<TourStatus, string> = {
   completed: 'Completed',
 };
 
-export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: 'Pending',
-  confirmed: 'Confirmed',
-  cancelled: 'Cancelled',
-  completed: 'Completed',
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  unpaid: 'Pending',
+  paid: 'Paid',
+  refunded: 'Refunded',
 };
 
 /**

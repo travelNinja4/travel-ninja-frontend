@@ -6,7 +6,7 @@ styles specific to the Breadcrumb component
 
   One line that never wraps: each crumb shrinks and ends
   in an ellipsis, the current page shrinks last.
-  phone   first / … / current
+  phone   … / parent / current
   tablet+ the full trail
 ------------------------------------------------------
 **/
@@ -45,7 +45,7 @@ styles specific to the Breadcrumb component
   }
 }
 
-.middle {
+.folded {
   display: none;
 
   @include respond-to(tablet) {

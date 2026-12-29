@@ -1,5 +1,5 @@
 import { getBreadcrumbs } from './breadcrumbs';
-import { NAV_ITEM, ROUTES } from '@/constants/strings';
+import { BREADCRUMB_DETAIL, NAV_ITEM, ROUTES } from '@/constants/strings';
 
 const dashboard = { label: NAV_ITEM.DASHBOARD, href: ROUTES.DASHBOARD };
 
@@ -27,7 +27,18 @@ describe('getBreadcrumbs', () => {
     ]);
   });
 
-  it('leaves out numeric ids', () => {
+  it.each([
+    ['/bookings/12', NAV_ITEM.BOOKINGS, ROUTES.BOOKINGS, BREADCRUMB_DETAIL.TOUR_BOOKINGS],
+    ['/tours/12', NAV_ITEM.TOURS, ROUTES.TOURS, BREADCRUMB_DETAIL.TOUR],
+  ])('names the screen of %s and links back to its list', (pathname, label, href, detail) => {
+    expect(getBreadcrumbs(pathname)).toEqual([dashboard, { label, href }, { label: detail }]);
+  });
+
+  it('leaves out ids with no named screen or in the middle of the path', () => {
+    expect(getBreadcrumbs('/customers/12')).toEqual([
+      dashboard,
+      { label: NAV_ITEM.CUSTOMERS, href: ROUTES.CUSTOMERS },
+    ]);
     expect(getBreadcrumbs('/tours/12/edit')).toEqual([
       dashboard,
       { label: NAV_ITEM.TOURS, href: ROUTES.TOURS },

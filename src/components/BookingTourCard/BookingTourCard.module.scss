@@ -4,10 +4,11 @@
 ------------------------------------------------------
 styles specific to the BookingTourCard component
 
-  band (tinted): date badge ............ N to confirm
+  band (cover image, or a tint without one):
+    date badge ............ N to confirm
   title
   destination · countdown
-  stats (bookings / seats / collected)
+  stats (total seats / seats booked)
   seats-filled bar (amber once full)
   footer: View bookings link, full width
 
@@ -26,12 +27,18 @@ their footers aligned when a title wraps.
   background-color: var(--color-surface);
 }
 
+.cover {
+  object-fit: cover;
+}
+
+// The ratio (same as TourCard's cover) reserves the space before the image loads
 .band {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 6rem;
+  aspect-ratio: 11 / 5;
   padding: var(--space-4);
 }
 
@@ -52,6 +59,7 @@ their footers aligned when a title wraps.
 }
 
 .date {
+  position: relative; // above the cover
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -77,6 +85,7 @@ their footers aligned when a title wraps.
 }
 
 .pending {
+  position: relative; // above the cover
   flex-shrink: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: 999px;
@@ -113,7 +122,7 @@ their footers aligned when a title wraps.
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0;
 }

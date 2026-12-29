@@ -27,10 +27,11 @@ The business terms used in Travel Ninja and in these docs.
 | **Guide name**        | The name of the guide leading a tour.                                                                |
 | **Itinerary**         | The day-by-day plan of a tour: a title, location and description for each day.                       |
 | **Live tour**         | A published tour. Some of its details are locked because guests may have booked it.                  |
+| **Lead traveler**     | The main person on a booking, shown as its customer. They count as one of its travelers.             |
 | **Occupancy**         | The share of a tour's seats that have been booked, as a percentage.                                  |
 | **Ongoing**           | A published tour whose trip is under way. It can be viewed and duplicated, but not changed.          |
 | **PAN**               | The agency's 10-character Permanent Account Number, required at sign-up.                             |
-| **Pending**           | A booking request waiting for the agency to confirm it.                                              |
+| **Payment status**    | Whether a booking is **Paid**, or **Refunded** after the money was given back.                       |
 | **Published**         | A tour that's live: guests can find and book it. It can be updated within limits, not deleted.       |
 | **Remember me**       | A sign-in option that keeps you signed in on that device after the browser is closed.                |
 | **Total spend**       | The sum a guest has paid across all their bookings with the agency.                                  |

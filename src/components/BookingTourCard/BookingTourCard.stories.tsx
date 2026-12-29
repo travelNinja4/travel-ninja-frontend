@@ -35,12 +35,14 @@ export const NoSummaryYet: Story = {
   args: {
     tour: {
       ...MOCK_BOOKING_TOURS[0],
-      bookingCount: undefined,
-      collected: undefined,
       bookedSeats: undefined,
       pendingCount: undefined,
     },
   },
+};
+
+export const NoCover: Story = {
+  args: { tour: { ...MOCK_BOOKING_TOURS[0], coverImageUrl: null } },
 };
 
 export const LongTitle: Story = {
