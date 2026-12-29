@@ -21,7 +21,7 @@ import skeleton from './BookingTourCardSkeleton.module.scss';
 /** A line of blank text, so the bar is exactly one line of that type style tall */
 const BLANK = ' ';
 
-const STAT_COUNT = 3;
+const STAT_COUNT = 2;
 
 export default function BookingTourCardSkeleton({ className }: { className?: string }) {
   return (

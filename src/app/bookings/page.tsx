@@ -7,8 +7,8 @@ export default async function BookingsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { page } = parseToursQuery(await searchParams);
+  const { page, search } = parseToursQuery(await searchParams);
   // Not awaited, so the header renders without waiting for the API
-  const tours = tourService.searchTours({ page });
-  return <Bookings tours={tours} />;
+  const tours = tourService.searchTours({ page, search, status: 'published' });
+  return <Bookings tours={tours} search={search} />;
 }

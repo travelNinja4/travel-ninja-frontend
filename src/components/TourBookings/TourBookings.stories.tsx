@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import TourBookings from './TourBookings';
-import { MOCK_TOUR_BOOKINGS } from './TourBookings.mocks';
+import { MOCK_BOOKINGS_TOUR, MOCK_TOUR_BOOKINGS } from './TourBookings.mocks';
 import type { TourBookingPage } from '@/constants/types';
 import { withAppRouter } from '../../../.storybook/decorators/withAppRouter';
 
 const bookingPage = (overrides: Partial<TourBookingPage> = {}): Promise<TourBookingPage> =>
   Promise.resolve({
+    tour: MOCK_BOOKINGS_TOUR,
     bookings: MOCK_TOUR_BOOKINGS,
     page: 1,
     total: MOCK_TOUR_BOOKINGS.length,
@@ -40,10 +41,21 @@ export const ManyPages: Story = {
   args: { bookings: bookingPage({ total: 28, pageCount: 3 }) },
 };
 
-export const Filtered: Story = {
+export const Searched: Story = {
   args: {
     bookings: bookingPage({ bookings: MOCK_TOUR_BOOKINGS.slice(2, 3), total: 1 }),
-    filters: { status: 'pending' },
+    search: 'tara',
+  },
+};
+
+export const LongTourName: Story = {
+  args: {
+    bookings: bookingPage({
+      tour: {
+        ...MOCK_BOOKINGS_TOUR,
+        title: 'Hampi Heritage Trail with Badami, Aihole and Pattadakal Cave Temples',
+      },
+    }),
   },
 };
 

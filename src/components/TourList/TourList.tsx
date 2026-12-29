@@ -65,10 +65,10 @@ interface TourListProps<T extends Tour> {
 
   /**
    * Renders each tour in place of a TourCard, e.g. the bookings screen's
-   * BookingTourCard. `onPublish`, `onDelete` and `preloadCount` only apply
-   * to the default TourCard.
+   * BookingTourCard. `preload` is true for the first `preloadCount` cards.
+   * `onPublish` and `onDelete` only apply to the default TourCard.
    */
-  renderCard?: (tour: T) => ReactNode;
+  renderCard?: (tour: T, preload: boolean) => ReactNode;
 
   /**
    * Heading of the empty state, e.g. a "no matches" message while filters are applied.
@@ -108,7 +108,7 @@ export default function TourList<T extends Tour>({
           {tours.map((tour, index) => (
             <li key={tour.id}>
               {renderCard ? (
-                renderCard(tour)
+                renderCard(tour, index < preloadCount)
               ) : (
                 <TourCard
                   tour={tour}

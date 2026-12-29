@@ -4,7 +4,7 @@ import { MOCK_BOOKING_TOURS } from './BookingTourCard.mocks';
 import { BOOKINGS, ROUTES } from '@/constants/strings';
 
 describe('BookingTourCard', () => {
-  // Coorg Weekend Escape: departs 14 Nov 2026, 12 of 16 seats, 5 bookings, 1 to confirm
+  // Coorg Weekend Escape: departs 14 Nov 2026, 12 of 16 seats, 1 to confirm
   const tour = MOCK_BOOKING_TOURS[0];
 
   const getStat = (label: string) => screen.getByText(label).nextElementSibling;
@@ -22,24 +22,28 @@ describe('BookingTourCard', () => {
     expect(screen.getByText(/Coorg, Karnataka/)).toBeInTheDocument();
   });
 
-  it('shows the bookings, seats and collected stats', () => {
-    render(<BookingTourCard tour={tour} />);
+  it('shows the cover image, or only the tinted band without one', () => {
+    const { rerender } = render(<BookingTourCard tour={tour} />);
+    expect(screen.getByTestId('ImageTest')).toHaveAttribute('src', tour.coverImageUrl);
 
-    expect(getStat(BOOKINGS.BOOKINGS)).toHaveTextContent('5');
-    expect(getStat(BOOKINGS.SEATS)).toHaveTextContent('12/16');
-    expect(getStat(BOOKINGS.COLLECTED)).toHaveTextContent('₹1,12,500');
+    rerender(<BookingTourCard tour={{ ...tour, coverImageUrl: null }} />);
+    expect(screen.queryByTestId('ImageTest')).not.toBeInTheDocument();
+    expect(screen.getByText('14')).toBeInTheDocument();
   });
 
-  it('shows a dash for a summary the API has not sent', () => {
-    render(
-      <BookingTourCard
-        tour={{ ...tour, bookingCount: undefined, collected: undefined, bookedSeats: undefined }}
-      />,
-    );
+  it('shows the total seats and seats booked', () => {
+    render(<BookingTourCard tour={tour} />);
 
-    expect(getStat(BOOKINGS.BOOKINGS)).toHaveTextContent(BOOKINGS.NOT_AVAILABLE);
-    expect(getStat(BOOKINGS.SEATS)).toHaveTextContent(BOOKINGS.NOT_AVAILABLE);
-    expect(getStat(BOOKINGS.COLLECTED)).toHaveTextContent(BOOKINGS.NOT_AVAILABLE);
+    expect(getStat(BOOKINGS.TOTAL_SEATS)).toHaveTextContent(/^16$/);
+    expect(getStat(BOOKINGS.SEATS_BOOKED)).toHaveTextContent(/^12$/);
+  });
+
+  it('shows 0 when nothing is booked, and a dash when the API has not sent the count', () => {
+    const { rerender } = render(<BookingTourCard tour={{ ...tour, bookedSeats: 0 }} />);
+    expect(getStat(BOOKINGS.SEATS_BOOKED)).toHaveTextContent(/^0$/);
+
+    rerender(<BookingTourCard tour={{ ...tour, bookedSeats: undefined }} />);
+    expect(getStat(BOOKINGS.SEATS_BOOKED)).toHaveTextContent(BOOKINGS.NOT_AVAILABLE);
   });
 
   it('shows the requests waiting to be confirmed only when there are some', () => {

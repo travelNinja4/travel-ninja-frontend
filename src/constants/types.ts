@@ -119,55 +119,52 @@ export type Tour = {
   returnDate: string;
   coverImageUrl: string | null;
   guide: string;
-  /** Seats already booked. Not sent by the API yet; until it is, occupancy shows as "—". */
+  /** Seats already booked. Shows as "—" when missing. */
   bookedSeats?: number;
 };
 
-/**
- * A tour with its bookings summary, as the bookings screen shows it. The API
- * doesn't send the summary yet; until it does, each value shows as "—".
- */
+/** A tour as the bookings screen shows it. */
 export type BookingTour = Tour & {
-  /** Bookings made for this departure */
-  bookingCount?: number;
-  /** Payments received so far, in rupees */
-  collected?: number;
-  /** Booking requests waiting for the agency to confirm */
+  /** Booking requests waiting for the agency to confirm. Not sent by the API yet. */
   pendingCount?: number;
 };
 
-/** A page of tours with their bookings summaries, for the bookings screen */
+/** A page of tours for the bookings screen */
 export type BookingTourPage = Omit<TourPage, 'tours'> & { tours: BookingTour[] };
 
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
 
-/** One guest's booking on a tour, as returned by POST /bookings/search. */
+export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
+
+/** One booking on a tour, as returned by POST /agency/tours/{id}/bookings/search. */
 export type TourBooking = {
   id: number;
   /** Shown to guests, e.g. "TN-2026-1042" */
-  reference: string;
+  reference: string | null;
+  /** The lead traveler */
   customerName: string;
-  tourTitle: string;
-  /** "YYYY-MM-DD" */
-  departureDate: string;
+  /** Seats, the lead traveler included */
   travelers: number;
-  /** Booking total in rupees */
-  amount: number;
+  paymentStatus: PaymentStatus;
   status: BookingStatus;
 };
 
-export type TourBookingSearch = {
-  /** Matches the reference or guest name, case-insensitive */
-  search?: string;
-  status?: BookingStatus;
+/** The tour a page of bookings is about, for the screen's header */
+export type BookingsTour = {
+  id: number;
+  title: string;
+  destination: string;
+  /** "YYYY-MM-DD" */
+  departureDate: string | null;
 };
 
-/** One page of a tour's bookings matching a TourBookingSearch, most recent first. */
+/** One page of a tour's bookings matching the search, most recent first. */
 export type TourBookingPage = {
+  tour: BookingsTour;
   bookings: TourBooking[];
   /** 1-based */
   page: number;
-  /** Bookings matching the filters across all pages */
+  /** Bookings matching the search across all pages */
   total: number;
   pageCount: number;
 };

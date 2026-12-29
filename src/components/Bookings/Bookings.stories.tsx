@@ -39,6 +39,10 @@ export const ManyPages: Story = {
   args: { tours: tourPage({ total: 95, pageCount: 10 }) },
 };
 
+export const NoMatches: Story = {
+  args: { tours: tourPage({ tours: [], total: 0, pageCount: 0 }), search: 'goa' },
+};
+
 export const Empty: Story = {
   args: { tours: tourPage({ tours: [], total: 0, pageCount: 0 }) },
 };

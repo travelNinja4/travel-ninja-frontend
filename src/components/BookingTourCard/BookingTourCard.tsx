@@ -1,11 +1,11 @@
 /**
- * One tour on the bookings screen: a tinted band with the departure date and
- * an "N to confirm" pill when requests are waiting, then the title, destination
- * and countdown, the bookings / seats / collected stats, a seats-filled bar,
+ * One tour on the bookings screen: the cover image (a tinted band when the tour
+ * has none) with the departure date and an "N to confirm" pill when requests are waiting, then the title, destination
+ * and countdown, the total seats / seats booked stats, a seats-filled bar,
  * and a full-width View bookings link to the tour's bookings screen.
  *
  * It holds no state and is memoized, so in a client list a parent re-render
- * (e.g. changing the tour dropdown) skips cards whose `tour` didn't change.
+ * (e.g. typing in the tour search) skips cards whose `tour` didn't change.
  *
  * @example
  * ```tsx
@@ -20,14 +20,16 @@
 import { memo } from 'react';
 import clsx from 'clsx';
 import AppLink from '../AppLink';
+import Image from '../Image';
+import { TOUR_COVER_SIZES } from '../TourCard/TourCard';
 import Typography from '../Typography';
 import { BOOKINGS } from '@/constants/strings';
 import type { BookingTour } from '@/constants/types';
-import { daysUntil, formatCurrency, getDayAndMonth } from '@/utils/format';
+import { daysUntil, getDayAndMonth } from '@/utils/format';
 import { tourBookingsHref } from '@/utils/tourBookingsQuery';
 import styles from './BookingTourCard.module.scss';
 
-/** Band colours, picked by tour id so a tour keeps its colour across pages */
+/** Band colours behind the cover, picked by tour id so a tour keeps its colour across pages */
 const TINTS = [styles.tintSage, styles.tintBlue, styles.tintRose, styles.tintSand];
 
 /**
@@ -35,6 +37,14 @@ const TINTS = [styles.tintSage, styles.tintBlue, styles.tintRose, styles.tintSan
  */
 interface BookingTourCardProps {
   tour: BookingTour;
+
+  /**
+   * Preloads the cover image. Set it on the cards in the first row: their
+   * covers are usually the largest thing on the page when it first paints.
+   *
+   * @default false
+   */
+  preload?: boolean;
 
   className?: string;
 }
@@ -48,7 +58,7 @@ const countdown = (days: number) => {
   return `${BOOKINGS.IN} ${days} ${BOOKINGS.DAYS}`;
 };
 
-function BookingTourCard({ tour, className }: BookingTourCardProps) {
+function BookingTourCard({ tour, preload = false, className }: BookingTourCardProps) {
   const {
     id,
     title,
@@ -56,30 +66,32 @@ function BookingTourCard({ tour, className }: BookingTourCardProps) {
     departureDate,
     capacity,
     bookedSeats,
-    bookingCount,
-    collected,
+    coverImageUrl,
     pendingCount = 0,
   } = tour;
   const date = getDayAndMonth(departureDate);
   const departure = countdown(daysUntil(departureDate));
-  const hasSeats = bookedSeats !== undefined;
-  const filled = hasSeats && capacity > 0 ? Math.min(bookedSeats / capacity, 1) : 0;
+  const filled = bookedSeats && capacity > 0 ? Math.min(bookedSeats / capacity, 1) : 0;
 
   const stats = [
-    { label: BOOKINGS.BOOKINGS, value: bookingCount ?? BOOKINGS.NOT_AVAILABLE },
-    {
-      label: BOOKINGS.SEATS,
-      value: hasSeats ? `${bookedSeats}/${capacity}` : BOOKINGS.NOT_AVAILABLE,
-    },
-    {
-      label: BOOKINGS.COLLECTED,
-      value: collected !== undefined ? formatCurrency(collected) : BOOKINGS.NOT_AVAILABLE,
-    },
+    { label: BOOKINGS.TOTAL_SEATS, value: capacity },
+    { label: BOOKINGS.SEATS_BOOKED, value: bookedSeats ?? BOOKINGS.NOT_AVAILABLE },
   ];
 
   return (
     <article data-testid="BookingTourCardTest" className={clsx(styles.card, className)}>
       <div className={clsx(styles.band, TINTS[id % TINTS.length])}>
+        {/* Decorative: the title right below already names the tour */}
+        {coverImageUrl && (
+          <Image
+            src={coverImageUrl}
+            alt=""
+            fill
+            sizes={TOUR_COVER_SIZES}
+            preload={preload}
+            className={styles.cover}
+          />
+        )}
         {date && (
           <time dateTime={departureDate} className={styles.date}>
             <span className={styles.day}>{date.day}</span>
@@ -116,7 +128,7 @@ function BookingTourCard({ tour, className }: BookingTourCardProps) {
           ))}
         </dl>
 
-        {/* Decorative: the Seats stat above gives the same figure as text */}
+        {/* Decorative: the stats above give the same figures as text */}
         <div aria-hidden="true" className={styles.track}>
           <div
             className={clsx(styles.fill, { [styles.full]: filled === 1 })}

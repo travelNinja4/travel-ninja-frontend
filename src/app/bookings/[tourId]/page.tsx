@@ -19,14 +19,12 @@ export default async function TourBookingsPage({
   // Anything else would only come back as a 422, so skip the request
   if (!/^\d+$/.test(id) || tourId < 1 || tourId > MAX_TOUR_ID) notFound();
 
-  const { page, ...filters } = parseTourBookingsQuery(query);
-  // Not awaited, so the header renders without waiting for the API
-  const bookings = bookingService
-    .searchTourBookings({ tourId, page, ...filters })
-    .catch((error) => {
-      // Missing, or owned by another agency
-      if (error instanceof ApiError && error.status === 404) notFound();
-      throw error;
-    });
-  return <TourBookings tourId={tourId} bookings={bookings} filters={filters} />;
+  const { page, search } = parseTourBookingsQuery(query);
+  // Not awaited, so the skeleton renders without waiting for the API
+  const bookings = bookingService.searchTourBookings({ tourId, page, search }).catch((error) => {
+    // Missing, or owned by another agency
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  });
+  return <TourBookings tourId={tourId} bookings={bookings} search={search} />;
 }

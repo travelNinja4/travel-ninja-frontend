@@ -1,17 +1,17 @@
 import { Suspense } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import TourBookingsContent from './TourBookingsContent';
-import { MOCK_TOUR_BOOKINGS } from './TourBookings.mocks';
+import { MOCK_BOOKINGS_TOUR, MOCK_TOUR_BOOKINGS } from './TourBookings.mocks';
 import { BOOKINGS } from '@/constants/strings';
-import type { TourBookingPage, TourBookingSearch } from '@/constants/types';
+import type { TourBookingPage } from '@/constants/types';
 
-const push = vi.fn();
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
 const TOUR_ID = 3;
 
 const page = (overrides: Partial<TourBookingPage> = {}): TourBookingPage => ({
+  tour: MOCK_BOOKINGS_TOUR,
   bookings: MOCK_TOUR_BOOKINGS,
   page: 1,
   total: MOCK_TOUR_BOOKINGS.length,
@@ -20,17 +20,14 @@ const page = (overrides: Partial<TourBookingPage> = {}): TourBookingPage => ({
 });
 
 // Resolves the promise inside act, so TourBookingsContent has rendered when this returns
-const renderBookings = async (
-  bookingPage: Partial<TourBookingPage> = {},
-  filters?: TourBookingSearch,
-) => {
+const renderBookings = async (bookingPage: Partial<TourBookingPage> = {}, search?: string) => {
   await act(async () => {
     render(
       <Suspense>
         <TourBookingsContent
           tourId={TOUR_ID}
           bookingsPromise={Promise.resolve(page(bookingPage))}
-          filters={filters}
+          search={search}
         />
       </Suspense>,
     );
@@ -39,57 +36,86 @@ const renderBookings = async (
 
 describe('TourBookingsContent', () => {
   beforeEach(() => {
-    push.mockClear();
     replace.mockClear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('shows every column except payment', async () => {
+  it('shows only the reference, customer, travelers and payment', async () => {
     await renderBookings();
 
-    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    // hidden: jsdom applies the phone styles, which hide the Reference column
+    const headers = screen
+      .getAllByRole('columnheader', { hidden: true })
+      .map((header) => header.textContent);
     expect(headers).toEqual([
       BOOKINGS.REFERENCE,
       BOOKINGS.CUSTOMER,
-      BOOKINGS.TOUR,
-      BOOKINGS.DEPARTURE,
       BOOKINGS.TRAVELERS,
-      BOOKINGS.AMOUNT,
-      BOOKINGS.STATUS,
-      BOOKINGS.ACTIONS,
+      BOOKINGS.PAYMENT,
     ]);
   });
 
-  it('shows a row per booking with its formatted values', async () => {
+  it('shows a row per booking, with the reference under the name for phones', async () => {
     await renderBookings();
 
-    const row = screen.getByRole('row', { name: /TN-2026-1035/ });
-    expect(within(row).getByText('Ishaan Verma')).toBeInTheDocument();
-    expect(within(row).getByText('5 Dec 2026')).toBeInTheDocument();
-    expect(within(row).getByText('₹44,700')).toBeInTheDocument();
-    expect(within(row).getByText('Confirmed')).toBeInTheDocument();
-    expect(
-      within(row).getByRole('button', { name: `${BOOKINGS.ACTIONS_FOR} TN-2026-1035` }),
-    ).toBeInTheDocument();
+    const cells = (name: RegExp) =>
+      within(screen.getByRole('row', { name }))
+        .getAllByRole('cell', { hidden: true })
+        .map((cell) => cell.textContent);
+    expect(cells(/TN-2026-1035/)).toEqual([
+      'TN-2026-1035',
+      'Ishaan VermaTN-2026-1035',
+      '3',
+      'Paid',
+    ]);
+    expect(cells(/TN-2026-1021/)).toEqual([
+      'TN-2026-1021',
+      'Nisha MenonTN-2026-1021',
+      '2',
+      'Refunded',
+    ]);
   });
 
-  it('filters by status through the URL, back on page 1', async () => {
-    await renderBookings({ page: 2, pageCount: 3 }, { search: 'tara' });
+  it('shows a dash for a booking without a reference', async () => {
+    await renderBookings({ bookings: [{ ...MOCK_TOUR_BOOKINGS[0], reference: null }] });
+    expect(screen.getByText(BOOKINGS.NOT_AVAILABLE)).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('combobox', { name: BOOKINGS.STATUS_FILTER }));
-    fireEvent.click(screen.getByRole('option', { name: 'Pending' }));
+  it('has a search box and no dropdowns', async () => {
+    await renderBookings({}, 'tara');
+    expect(screen.getByRole('searchbox')).toHaveValue('tara');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
 
-    expect(push).toHaveBeenCalledWith(`/bookings/${TOUR_ID}?status=pending&q=tara`, {
+  it('searches from page 1 once typing pauses', async () => {
+    await renderBookings({ page: 2, pageCount: 3 });
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' tara ' } });
+    expect(replace).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(300));
+    expect(replace).toHaveBeenCalledExactlyOnceWith(`/bookings/${TOUR_ID}?q=tara`, {
       scroll: false,
     });
   });
 
-  it('says nothing matches when filters leave no bookings', async () => {
-    await renderBookings({ bookings: [], total: 0, pageCount: 0 }, { status: 'cancelled' });
-    expect(screen.getByText(BOOKINGS.NO_MATCHES_TITLE)).toBeInTheDocument();
+  it('keeps the search in the page links', async () => {
+    await renderBookings({ total: 28, pageCount: 3 }, 'tara');
+    expect(screen.getByRole('link', { name: 'Page 2' })).toHaveAttribute(
+      'href',
+      `/bookings/${TOUR_ID}?page=2&q=tara`,
+    );
   });
 
-  it('says the tour has no bookings yet without filters', async () => {
-    await renderBookings({ bookings: [], total: 0, pageCount: 0 });
-    expect(screen.getByText(BOOKINGS.EMPTY_TITLE)).toBeInTheDocument();
+  it.each([
+    ['no bookings yet', 1, undefined, BOOKINGS.EMPTY_TITLE],
+    ['no matches', 1, 'zzz', BOOKINGS.NO_MATCHES_TITLE],
+    ['a page past the last one', 4, undefined, BOOKINGS.PAGE_EMPTY_TITLE],
+  ])('explains %s', async (_, pageNumber, search, title) => {
+    await renderBookings({ bookings: [], total: 0, pageCount: 0, page: pageNumber }, search);
+    expect(screen.getByText(title)).toBeInTheDocument();
   });
 });

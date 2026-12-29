@@ -7,7 +7,7 @@ styles specific to the Bookings component
   page
     heading: title + description
     content (BookingsContent)
-      toolbar: tour dropdown (full width on phones, 16rem from tablet)
+      toolbar: tour search (full width on phones, up to 27rem from tablet)
       tours grid (TourList, View bookings on each card)
 
 BookingsSkeleton reuses .content and .toolbar so the loading state has
@@ -54,14 +54,15 @@ the same shape as the loaded page.
   grid-template-columns: minmax(0, 1fr);
 
   @include respond-to(tablet) {
-    grid-template-columns: minmax(0, 16rem);
+    grid-template-columns: minmax(0, 27rem);
   }
 }
 
-.filter {
-  input {
-    font-size: 0.9375rem;
-  }
+// The current tours while a search loads the matching ones
+.pending {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
 }
 
 /* -----------------------------
@@ -74,7 +75,7 @@ the same shape as the loaded page.
   animation: pulse 1.4s ease-in-out infinite;
 }
 
-// Same height as the dropdown
+// Same height as the search box
 .skeletonField {
   height: 2.5rem;
 }

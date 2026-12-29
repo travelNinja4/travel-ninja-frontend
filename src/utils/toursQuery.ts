@@ -2,6 +2,8 @@
  * The tours screen keeps its page and filters in the URL
  * (`/tours?page=2&status=draft&category=6&q=goa`), so they survive a refresh,
  * work with the back button and can be shared. These read and build those URLs.
+ * The bookings screen lists tours too, with only a page and search
+ * (`/bookings?page=2&q=goa`).
  */
 
 import { ROUTES, TOUR_STATUS_LABEL } from '@/constants/strings';
@@ -38,8 +40,11 @@ export function parseToursQuery(searchParams: SearchParams): ToursQuery {
   };
 }
 
-/** `{ page: 2, status: 'draft' }` -> `"/tours?page=2&status=draft"`. Page 1 and unset filters are left out. */
-export function toursHref({ page = 1, search, status, categoryId }: Partial<ToursQuery>): string {
+/** Adds the query to `base`. Page 1 and unset filters are left out. */
+function buildHref(
+  base: string,
+  { page = 1, search, status, categoryId }: Partial<ToursQuery>,
+): string {
   const query = new URLSearchParams();
   if (page > 1) query.set('page', String(page));
   if (status) query.set('status', status);
@@ -47,5 +52,12 @@ export function toursHref({ page = 1, search, status, categoryId }: Partial<Tour
   if (search) query.set('q', search);
 
   const qs = query.toString();
-  return qs ? `${ROUTES.TOURS}?${qs}` : ROUTES.TOURS;
+  return qs ? `${base}?${qs}` : base;
 }
+
+/** `{ page: 2, status: 'draft' }` -> `"/tours?page=2&status=draft"` */
+export const toursHref = (query: Partial<ToursQuery>) => buildHref(ROUTES.TOURS, query);
+
+/** `{ page: 2, search: 'goa' }` -> `"/bookings?page=2&q=goa"` */
+export const bookingsHref = (query: Pick<Partial<ToursQuery>, 'page' | 'search'>) =>
+  buildHref(ROUTES.BOOKINGS, query);
