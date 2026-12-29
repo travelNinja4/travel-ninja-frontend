@@ -44,7 +44,7 @@ Verification and the PAN collected at sign-up protect guests: they can trust tha
 | [Finding your way around](./user-guide/navigation.md)  | The side menu, page header, messages, dark mode and signing out                    | Available                  |
 | [Dashboard](./user-guide/dashboard.md)                 | The landing page after signing in                                                  | Welcome page only, for now |
 | [Tours](./user-guide/tours.md)                         | Create, publish, update, duplicate, search and delete the agency's tour departures | Available                  |
-| [Bookings](./user-guide/bookings.md)                   | See each tour's bookings, seats filled and money collected, and find a booking     | Available                  |
+| [Bookings](./user-guide/bookings.md)                   | See how full each published tour is, who has booked, and find a booking            | Available                  |
 | [Customers](./user-guide/customers.md)                 | Look up the guests who have booked, with their spend and last trip                 | Available                  |
 | [Agency profile](./user-guide/agency-profile.md)       | The agency's public identity, contact details and address                          | Available                  |
 | [Settings](./user-guide/settings.md)                   | Change the password and see the devices signed in                                  | Available                  |
